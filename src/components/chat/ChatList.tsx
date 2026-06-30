@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar } from "./Avatar";
+import { cn } from "@/lib/utils";
+import { formatDistanceToNowStrict } from "date-fns";
+
+export interface ChatListItem {
+  conversationId: string;
+  otherUserId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  lastMessage: string | null;
+  lastMessageAt: string;
+  unread: number;
+}
+
+interface ChatListProps {
+  currentUserId: string;
+  activeConversationId: string | null;
+  onSelect: (item: ChatListItem) => void;
+}
+
+export function ChatList({ currentUserId, activeConversationId, onSelect }: ChatListProps) {
+  const [items, setItems] = useState<ChatListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    // Get my memberships
+    const { data: mine } = await supabase
+      .from("conversation_members")
+      .select("conversation_id, last_read_at")
+      .eq("user_id", currentUserId);
+    const convIds = (mine ?? []).map((m) => m.conversation_id);
+    if (convIds.length === 0) { setItems([]); setLoading(false); return; }
+
+    const lastReadMap = new Map((mine ?? []).map((m) => [m.conversation_id, m.last_read_at as string]));
+
+    const [{ data: convs }, { data: others }] = await Promise.all([
+      supabase.from("conversations").select("id, last_message_at, last_message_preview").in("id", convIds),
+      supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", convIds).neq("user_id", currentUserId),
+    ]);
+
+    const otherIds = Array.from(new Set((others ?? []).map((o) => o.user_id)));
+    const { data: profs } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds);
+    const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
+    const otherByConv = new Map((others ?? []).map((o) => [o.conversation_id, o.user_id]));
+
+    // Unread counts
+    const { data: msgs } = await supabase
+      .from("messages")
+      .select("conversation_id, created_at, sender_id")
+      .in("conversation_id", convIds);
+    const unreadMap = new Map<string, number>();
+    for (const m of msgs ?? []) {
+      if (m.sender_id === currentUserId) continue;
+      const lr = lastReadMap.get(m.conversation_id);
+      if (!lr || new Date(m.created_at) > new Date(lr)) {
+        unreadMap.set(m.conversation_id, (unreadMap.get(m.conversation_id) ?? 0) + 1);
+      }
+    }
+
+    const list: ChatListItem[] = (convs ?? [])
+      .map((c) => {
+        const otherId = otherByConv.get(c.id);
+        const prof = otherId ? profMap.get(otherId) : undefined;
+        if (!otherId || !prof) return null;
+        return {
+          conversationId: c.id,
+          otherUserId: otherId,
+          username: prof.username,
+          displayName: prof.display_name,
+          avatarUrl: prof.avatar_url,
+          lastMessage: c.last_message_preview,
+          lastMessageAt: c.last_message_at,
+          unread: unreadMap.get(c.id) ?? 0,
+        };
+      })
+      .filter((x): x is ChatListItem => x !== null)
+      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+
+    setItems(list);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel(`chatlist-${currentUserId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUserId]);
+
+  if (loading) {
+    return <div className="p-6 text-center text-sm text-muted-foreground">Loading conversations…</div>;
+  }
+  if (items.length === 0) {
+    return <div className="p-6 text-center text-sm text-muted-foreground">No conversations yet. Search for a user to start.</div>;
+  }
+
+  return (
+    <ul className="divide-y divide-border/40">
+      {items.map((it) => {
+        const active = it.conversationId === activeConversationId;
+        return (
+          <li key={it.conversationId}>
+            <button
+              type="button"
+              onClick={() => onSelect(it)}
+              className={cn(
+                "flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-accent/50",
+                active && "bg-accent",
+              )}
+            >
+              <Avatar path={it.avatarUrl} name={it.displayName} size={48} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{it.displayName}</span>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {formatDistanceToNowStrict(new Date(it.lastMessageAt), { addSuffix: false })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-muted-foreground">
+                    {it.lastMessage || `@${it.username}`}
+                  </span>
+                  {it.unread > 0 && (
+                    <span className="ml-2 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                      {it.unread}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
