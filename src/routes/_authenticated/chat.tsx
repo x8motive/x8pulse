@@ -1,0 +1,136 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth, useProfile } from "@/hooks/useAuth";
+import { ChatList, type ChatListItem } from "@/components/chat/ChatList";
+import { ChatView } from "@/components/chat/ChatView";
+import { UserSearch } from "@/components/chat/UserSearch";
+import { Avatar } from "@/components/chat/Avatar";
+import { AvatarPreview } from "@/components/chat/AvatarPreview";
+import { Button } from "@/components/ui/button";
+import { LogOut, User as UserIcon, MessageCircleHeart } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/chat")({
+  component: ChatPage,
+});
+
+interface ActiveChat {
+  conversationId: string;
+  otherUserId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+function ChatPage() {
+  const { user } = useAuth();
+  const { profile } = useProfile(user?.id);
+  const navigate = useNavigate();
+  const [active, setActive] = useState<ActiveChat | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!user) navigate({ to: "/auth", replace: true });
+  }, [user, navigate]);
+
+  if (!user) return null;
+
+  const selectExisting = (it: ChatListItem) => {
+    setActive({
+      conversationId: it.conversationId,
+      otherUserId: it.otherUserId,
+      username: it.username,
+      displayName: it.displayName,
+      avatarUrl: it.avatarUrl,
+    });
+  };
+
+  const startConversation = async (otherUserId: string) => {
+    const { data: convId, error } = await supabase.rpc("get_or_create_direct_conversation", { other_user: otherUserId });
+    if (error || !convId) return toast.error(error?.message ?? "Could not start conversation");
+    const { data: prof } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", otherUserId).maybeSingle();
+    if (!prof) return;
+    setActive({
+      conversationId: convId as string,
+      otherUserId: prof.id,
+      username: prof.username,
+      displayName: prof.display_name,
+      avatarUrl: prof.avatar_url,
+    });
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  };
+
+  const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
+
+  return (
+    <div className="flex h-[100dvh] w-full overflow-hidden">
+      {/* Sidebar */}
+      <aside className={cn(
+        "flex flex-col bg-sidebar border-r w-full md:w-[360px] md:shrink-0",
+        active ? "hidden md:flex" : "flex",
+      )}>
+        <div className="flex items-center gap-3 border-b px-4 py-3">
+          <Avatar path={profile?.avatar_url} name={profile?.display_name} size={40} onClick={() => openPreview(profile?.avatar_url ?? null)} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold flex items-center gap-1.5">
+              <MessageCircleHeart className="h-4 w-4 text-primary" /> Pulse
+            </div>
+            <div className="truncate text-xs text-muted-foreground">@{profile?.username}</div>
+          </div>
+          <Button size="icon" variant="ghost" onClick={() => navigate({ to: "/profile" })} aria-label="Profile">
+            <UserIcon className="h-4 w-4" />
+          </Button>
+          <Button size="icon" variant="ghost" onClick={signOut} aria-label="Sign out">
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="border-b p-3">
+          <UserSearch currentUserId={user.id} onSelect={startConversation} />
+        </div>
+
+        <div className="flex-1 overflow-y-auto scrollbar-thin">
+          <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
+        </div>
+      </aside>
+
+      {/* Chat pane */}
+      <main className={cn("flex-1 min-w-0", active ? "flex" : "hidden md:flex")}>
+        {active ? (
+          <ChatView
+            key={active.conversationId}
+            conversationId={active.conversationId}
+            currentUserId={user.id}
+            other={{
+              id: active.otherUserId,
+              username: active.username,
+              displayName: active.displayName,
+              avatarUrl: active.avatarUrl,
+            }}
+            onBack={() => setActive(null)}
+            onOpenProfilePic={openPreview}
+          />
+        ) : (
+          <div className="chat-bg flex flex-1 flex-col items-center justify-center text-center px-8">
+            <div className="grid h-20 w-20 place-items-center rounded-3xl bg-primary/20 text-primary">
+              <MessageCircleHeart className="h-10 w-10" />
+            </div>
+            <h2 className="mt-6 text-2xl font-semibold">Your conversations live here</h2>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+              Search a username to start a new chat, or pick an existing one from the list.
+            </p>
+          </div>
+        )}
+      </main>
+
+      <AvatarPreview path={previewUrl} open={previewOpen} onOpenChange={setPreviewOpen} />
+    </div>
+  );
+}
