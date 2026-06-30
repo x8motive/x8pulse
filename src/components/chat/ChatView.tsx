@@ -1,0 +1,217 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { MessageBubble, type MessageData } from "./MessageBubble";
+import { MessageInput, type ReplyContext } from "./MessageInput";
+import { Avatar } from "./Avatar";
+import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { format, isToday, isYesterday } from "date-fns";
+
+interface ChatViewProps {
+  conversationId: string;
+  currentUserId: string;
+  other: { id: string; username: string; displayName: string; avatarUrl: string | null };
+  onBack?: () => void;
+  onOpenProfilePic?: (url: string | null) => void;
+}
+
+interface MemberReadInfo { user_id: string; last_read_at: string }
+
+export function ChatView({ conversationId, currentUserId, other, onBack, onOpenProfilePic }: ChatViewProps) {
+  const [messages, setMessages] = useState<MessageData[]>([]);
+  const [reply, setReply] = useState<ReplyContext | null>(null);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const replyMap = useMemo(() => {
+    const map = new Map<string, MessageData>();
+    for (const m of messages) map.set(m.id, m);
+    return map;
+  }, [messages]);
+
+  const loadMessages = async () => {
+    const { data: msgs } = await supabase
+      .from("messages")
+      .select("id, content, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: true });
+    const ids = (msgs ?? []).map((m) => m.id);
+    const { data: reacts } = ids.length
+      ? await supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", ids)
+      : { data: [] as { message_id: string; user_id: string; emoji: string }[] };
+    const reactsByMsg = new Map<string, { user_id: string; emoji: string }[]>();
+    for (const r of reacts ?? []) {
+      const arr = reactsByMsg.get(r.message_id) ?? [];
+      arr.push({ user_id: r.user_id, emoji: r.emoji });
+      reactsByMsg.set(r.message_id, arr);
+    }
+    const merged: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
+    setMessages(merged);
+  };
+
+  const loadOtherRead = async () => {
+    const { data } = await supabase
+      .from("conversation_members")
+      .select("user_id, last_read_at")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", other.id)
+      .maybeSingle<MemberReadInfo>();
+    if (data) setOtherLastRead(data.last_read_at);
+  };
+
+  const markRead = async () => {
+    await supabase.rpc("mark_conversation_read", { conv: conversationId });
+  };
+
+  useEffect(() => {
+    loadMessages();
+    loadOtherRead();
+    markRead();
+
+    const channel = supabase
+      .channel(`conv-${conversationId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, () => {
+        loadMessages().then(markRead);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => {
+        loadMessages();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_members", filter: `conversation_id=eq.${conversationId}` }, () => {
+        loadOtherRead();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
+  const send = async (text: string, replyTo: string | null) => {
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: currentUserId,
+      content: text,
+      reply_to: replyTo,
+    });
+    if (error) toast.error("Failed to send: " + error.message);
+    setReply(null);
+  };
+
+  const saveEdit = async (text: string) => {
+    if (!editing) return;
+    const { error } = await supabase.from("messages").update({ content: text, edited_at: new Date().toISOString() }).eq("id", editing.id);
+    if (error) toast.error("Edit failed");
+    setEditing(null);
+  };
+
+  const deleteMessage = async (id: string) => {
+    const { error } = await supabase.from("messages").update({ content: "", deleted_for_everyone: true }).eq("id", id);
+    if (error) toast.error("Delete failed");
+  };
+
+  const react = async (msgId: string, emoji: string) => {
+    const { error } = await supabase.from("message_reactions").upsert(
+      { message_id: msgId, user_id: currentUserId, emoji },
+      { onConflict: "message_id,user_id" },
+    );
+    if (error) toast.error("Reaction failed");
+  };
+  const unreact = async (msgId: string) => {
+    await supabase.from("message_reactions").delete().eq("message_id", msgId).eq("user_id", currentUserId);
+  };
+
+  // Group by date
+  const grouped = useMemo(() => {
+    const groups: { label: string; items: MessageData[] }[] = [];
+    let currentLabel = "";
+    for (const m of messages) {
+      const d = new Date(m.created_at);
+      const label = isToday(d) ? "Today" : isYesterday(d) ? "Yesterday" : format(d, "MMMM d, yyyy");
+      if (label !== currentLabel) {
+        groups.push({ label, items: [m] });
+        currentLabel = label;
+      } else {
+        groups[groups.length - 1]!.items.push(m);
+      }
+    }
+    return groups;
+  }, [messages]);
+
+  return (
+    <div className="flex h-full flex-col">
+      {/* Header */}
+      <div className="flex items-center gap-3 border-b bg-card/80 backdrop-blur px-3 py-2.5 sm:px-4">
+        {onBack && (
+          <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full hover:bg-accent md:hidden" aria-label="Back">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
+        <Avatar path={other.avatarUrl} name={other.displayName} size={40} onClick={() => onOpenProfilePic?.(other.avatarUrl)} />
+        <div className="min-w-0">
+          <div className="truncate font-semibold">{other.displayName}</div>
+          <div className="truncate text-xs text-muted-foreground">@{other.username}</div>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div ref={scrollerRef} className="chat-bg flex-1 overflow-y-auto px-2 py-4 scrollbar-thin sm:px-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-2">
+          {grouped.map((g) => (
+            <div key={g.label} className="flex flex-col gap-2">
+              <div className="my-2 self-center rounded-full bg-card/70 px-3 py-0.5 text-[11px] text-muted-foreground">{g.label}</div>
+              {g.items.map((m) => {
+                const isMe = m.sender_id === currentUserId;
+                const read = isMe && otherLastRead ? new Date(otherLastRead) >= new Date(m.created_at) : false;
+                const replyMsg = m.reply_to ? replyMap.get(m.reply_to) : null;
+                const replyPreview = replyMsg
+                  ? {
+                      senderName: replyMsg.sender_id === currentUserId ? "You" : other.displayName,
+                      preview: replyMsg.deleted_for_everyone ? "Deleted message" : replyMsg.content,
+                    }
+                  : null;
+                return (
+                  <MessageBubble
+                    key={m.id}
+                    message={m}
+                    isMe={isMe}
+                    read={read}
+                    replyPreview={replyPreview}
+                    currentUserId={currentUserId}
+                    onReact={(e) => react(m.id, e)}
+                    onUnreact={() => unreact(m.id)}
+                    onReply={() => setReply({
+                      id: m.id,
+                      senderName: isMe ? "Yourself" : other.displayName,
+                      preview: m.content,
+                    })}
+                    onEdit={() => setEditing({ id: m.id, text: m.content })}
+                    onDelete={() => deleteMessage(m.id)}
+                  />
+                );
+              })}
+            </div>
+          ))}
+          {messages.length === 0 && (
+            <div className="mt-20 text-center text-sm text-muted-foreground">
+              Say hi to {other.displayName} 👋
+            </div>
+          )}
+        </div>
+      </div>
+
+      <MessageInput
+        onSend={send}
+        replyTo={reply}
+        onReplyCancel={() => setReply(null)}
+        editingText={editing?.text ?? null}
+        onEditCancel={() => setEditing(null)}
+        onEditSave={saveEdit}
+      />
+    </div>
+  );
+}
