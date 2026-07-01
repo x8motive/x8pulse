@@ -170,15 +170,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_or_create_direct_conversation: {
-        Args: { other_user: string }
-        Returns: string
-      }
       is_conversation_member: {
         Args: { _conv: string; _user: string }
         Returns: boolean
       }
-      mark_conversation_read: { Args: { conv: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

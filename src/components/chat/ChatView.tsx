@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
+import { markConversationRead } from "@/lib/chat.functions";
 
 interface ChatViewProps {
   conversationId: string;
@@ -61,7 +62,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   };
 
   const markRead = async () => {
-    await supabase.rpc("mark_conversation_read", { conv: conversationId });
+    try { await markConversationRead({ data: { conversationId } }); } catch { /* noop */ }
   };
 
   useEffect(() => {
