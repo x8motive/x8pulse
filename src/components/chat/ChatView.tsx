@@ -62,7 +62,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   };
 
   const markRead = async () => {
-    await supabase.rpc("mark_conversation_read", { conv: conversationId });
+    try { await markConversationRead({ data: { conversationId } }); } catch { /* noop */ }
   };
 
   useEffect(() => {
