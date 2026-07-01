@@ -76,7 +76,7 @@ function ChatPage() {
     <div className="flex h-[100dvh] w-full overflow-hidden">
       {/* Sidebar */}
       <aside className={cn(
-        "flex flex-col bg-sidebar border-r w-full md:w-[360px] md:shrink-0",
+        "flex flex-col bg-sidebar border-r w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
         active ? "hidden md:flex" : "flex",
       )}>
         <div className="flex items-center gap-3 border-b px-4 py-3">
