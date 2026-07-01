@@ -6,6 +6,7 @@ import { Avatar } from "./Avatar";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
+import { markConversationRead } from "@/lib/chat.functions";
 
 interface ChatViewProps {
   conversationId: string;
