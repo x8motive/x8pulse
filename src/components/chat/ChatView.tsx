@@ -161,7 +161,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
 
       {/* Messages */}
       <div ref={scrollerRef} className="chat-bg flex-1 overflow-y-auto px-2 py-4 scrollbar-thin sm:px-6">
-        <div className="mx-auto flex max-w-3xl flex-col gap-2">
+        <div className="flex w-full flex-col gap-2">
           {grouped.map((g) => (
             <div key={g.label} className="flex flex-col gap-2">
               <div className="my-2 self-center rounded-full bg-card/70 px-3 py-0.5 text-[11px] text-muted-foreground">{g.label}</div>
