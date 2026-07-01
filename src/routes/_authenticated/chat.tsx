@@ -49,17 +49,20 @@ function ChatPage() {
   };
 
   const startConversation = async (otherUserId: string) => {
-    const { data: convId, error } = await supabase.rpc("get_or_create_direct_conversation", { other_user: otherUserId });
-    if (error || !convId) return toast.error(error?.message ?? "Could not start conversation");
-    const { data: prof } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", otherUserId).maybeSingle();
-    if (!prof) return;
-    setActive({
-      conversationId: convId as string,
-      otherUserId: prof.id,
-      username: prof.username,
-      displayName: prof.display_name,
-      avatarUrl: prof.avatar_url,
-    });
+    try {
+      const { conversationId } = await getOrCreateDirectConversation({ data: { otherUser: otherUserId } });
+      const { data: prof } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", otherUserId).maybeSingle();
+      if (!prof) return;
+      setActive({
+        conversationId,
+        otherUserId: prof.id,
+        username: prof.username,
+        displayName: prof.display_name,
+        avatarUrl: prof.avatar_url,
+      });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not start conversation");
+    }
   };
 
   const signOut = async () => {
