@@ -26,6 +26,10 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
+  const status = presenceStatus(presence[other.id]);
+
+
 
   const replyMap = useMemo(() => {
     const map = new Map<string, MessageData>();
