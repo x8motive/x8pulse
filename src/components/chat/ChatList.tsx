@@ -97,6 +97,9 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
 
+  const otherIds = useMemo(() => items.map((i) => i.otherUserId), [items]);
+  const presence = usePresenceMap(otherIds);
+
   if (loading) {
     return <div className="p-6 text-center text-sm text-muted-foreground">Loading conversations…</div>;
   }
@@ -104,10 +107,8 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     return <div className="p-6 text-center text-sm text-muted-foreground">No conversations yet. Search for a user to start.</div>;
   }
 
-  const otherIds = useMemo(() => items.map((i) => i.otherUserId), [items]);
-  const presence = usePresenceMap(otherIds);
-
   return (
+
     <ul className="divide-y divide-border/40">
       {items.map((it) => {
         const active = it.conversationId === activeConversationId;
