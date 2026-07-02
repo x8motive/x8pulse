@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNowStrict } from "date-fns";
+import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
+
 
 export interface ChatListItem {
   conversationId: string;
