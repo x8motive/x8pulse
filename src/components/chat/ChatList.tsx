@@ -104,10 +104,14 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     return <div className="p-6 text-center text-sm text-muted-foreground">No conversations yet. Search for a user to start.</div>;
   }
 
+  const otherIds = useMemo(() => items.map((i) => i.otherUserId), [items]);
+  const presence = usePresenceMap(otherIds);
+
   return (
     <ul className="divide-y divide-border/40">
       {items.map((it) => {
         const active = it.conversationId === activeConversationId;
+        const status = presenceStatus(presence[it.otherUserId]);
         return (
           <li key={it.conversationId}>
             <button
@@ -118,7 +122,15 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
                 active && "bg-accent",
               )}
             >
-              <Avatar path={it.avatarUrl} name={it.displayName} size={48} />
+              <div className="relative shrink-0">
+                <Avatar path={it.avatarUrl} name={it.displayName} size={48} />
+                {status.online && (
+                  <span
+                    className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-sidebar bg-emerald-500"
+                    aria-label="Active now"
+                  />
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate font-medium">{it.displayName}</span>
@@ -136,6 +148,9 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
                     </span>
                   )}
                 </div>
+                <div className={cn("mt-0.5 truncate text-[10px]", status.online ? "text-emerald-500" : "text-muted-foreground/70")}>
+                  {status.label}
+                </div>
               </div>
             </button>
           </li>
@@ -144,3 +159,4 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     </ul>
   );
 }
+
