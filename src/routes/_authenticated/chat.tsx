@@ -35,6 +35,10 @@ function ChatPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
+  usePresenceHeartbeat(user?.id);
+
+
+
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
   // here, otherwise the initial `user === null` from `useAuth` bounces to /auth
   // and creates a redirect loop with the auth page.
