@@ -12,8 +12,9 @@ export function usePresenceHeartbeat(userId: string | undefined) {
     let cancelled = false;
     const bump = async () => {
       if (cancelled || document.visibilityState === "hidden") return;
-      await supabase.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", userId);
+      await supabase.from("profiles").update({ last_seen: new Date().toISOString() } as never).eq("id", userId);
     };
+
     bump();
     const iv = window.setInterval(bump, HEARTBEAT_MS);
     const onVis = () => { if (document.visibilityState === "visible") bump(); };
