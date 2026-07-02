@@ -7,6 +7,10 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
+import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
+import { cn } from "@/lib/utils";
+
+
 
 interface ChatViewProps {
   conversationId: string;
@@ -24,6 +28,10 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
+  const status = presenceStatus(presence[other.id]);
+
+
 
   const replyMap = useMemo(() => {
     const map = new Map<string, MessageData>();
@@ -152,11 +160,19 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
-        <Avatar path={other.avatarUrl} name={other.displayName} size={40} onClick={() => onOpenProfilePic?.(other.avatarUrl)} />
+        <div className="relative shrink-0">
+          <Avatar path={other.avatarUrl} name={other.displayName} size={40} onClick={() => onOpenProfilePic?.(other.avatarUrl)} />
+          {status.online && (
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" aria-label="Active now" />
+          )}
+        </div>
         <div className="min-w-0">
           <div className="truncate font-semibold">{other.displayName}</div>
-          <div className="truncate text-xs text-muted-foreground">@{other.username}</div>
+          <div className={cn("truncate text-xs", status.online ? "text-emerald-500" : "text-muted-foreground")}>
+            {status.online ? "Active now" : status.label}
+          </div>
         </div>
+
       </div>
 
       {/* Messages */}

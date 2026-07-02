@@ -12,6 +12,8 @@ import { LogOut, User as UserIcon, MessageCircleHeart } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
+import { usePresenceHeartbeat } from "@/hooks/usePresence";
+
 
 export const Route = createFileRoute("/_authenticated/chat")({
   component: ChatPage,
@@ -32,6 +34,10 @@ function ChatPage() {
   const [active, setActive] = useState<ActiveChat | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  usePresenceHeartbeat(user?.id);
+
+
 
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
   // here, otherwise the initial `user === null` from `useAuth` bounces to /auth
