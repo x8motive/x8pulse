@@ -38,12 +38,14 @@ export function usePresenceMap(userIds: string[]) {
   useEffect(() => {
     if (userIds.length === 0) { setMap({}); return; }
     let active = true;
-    supabase.from("profiles").select("id, last_seen").in("id", userIds).then(({ data }) => {
+    supabase.from("profiles").select("id, last_seen" as never).in("id", userIds).then(({ data }) => {
       if (!active || !data) return;
+      const rows = data as unknown as Array<{ id: string; last_seen: string }>;
       const next: Record<string, string> = {};
-      for (const p of data) next[p.id] = p.last_seen as string;
+      for (const p of rows) next[p.id] = p.last_seen;
       setMap(next);
     });
+
     const channel = supabase
       .channel(`presence-profiles-${key}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (payload) => {
