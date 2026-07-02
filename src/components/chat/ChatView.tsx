@@ -7,6 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
+import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
+
 
 interface ChatViewProps {
   conversationId: string;
