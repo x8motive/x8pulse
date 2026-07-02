@@ -147,6 +147,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          last_seen: string
           username: string
         }
         Insert: {
@@ -154,6 +155,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id: string
+          last_seen?: string
           username: string
         }
         Update: {
@@ -161,6 +163,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          last_seen?: string
           username?: string
         }
         Relationships: []
