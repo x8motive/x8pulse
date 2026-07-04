@@ -92,3 +92,8 @@
     radial-gradient(circle at 20% 20%, oklch(0.24 0.04 200 / 0.35) 0, transparent 40%),
     radial-gradient(circle at 80% 80%, oklch(0.24 0.04 165 / 0.3) 0, transparent 45%);
 }
+
+/* Global 125% UI scale (compensates for users on default 100% chrome zoom) */
+html {
+  zoom: 1.25;
+}
