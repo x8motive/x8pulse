@@ -62,7 +62,7 @@ function AuthPage() {
   };
 
   return (
-    <div className="chat-bg flex min-h-screen items-center justify-center px-4">
+    <div className="chat-bg flex min-h-full items-center justify-center px-4">
       <div className="w-full max-w-md rounded-2xl border bg-card/70 backdrop-blur p-8 shadow-2xl">
         <div className="mb-8 flex flex-col items-center">
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
