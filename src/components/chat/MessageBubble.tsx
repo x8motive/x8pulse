@@ -1,15 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { format } from "date-fns";
-import { Check, CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile } from "lucide-react";
+import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REACTION_EMOJIS } from "@/lib/chat";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { toast } from "sonner";
 
 export interface MessageData {
   id: string;
@@ -30,7 +25,7 @@ interface ReplyPreview {
 interface MessageBubbleProps {
   message: MessageData;
   isMe: boolean;
-  read: boolean; // other user has read
+  read: boolean;
   replyPreview: ReplyPreview | null;
   currentUserId: string;
   onReact: (emoji: string) => void;
@@ -40,8 +35,15 @@ interface MessageBubbleProps {
   onDelete: () => void;
 }
 
-export function MessageBubble({ message, isMe, read, replyPreview, currentUserId, onReact, onUnreact, onReply, onEdit, onDelete }: MessageBubbleProps) {
-  const [pickerOpen, setPickerOpen] = useState(false);
+export function MessageBubble({
+  message, isMe, read, replyPreview, currentUserId,
+  onReact, onUnreact, onReply, onEdit, onDelete,
+}: MessageBubbleProps) {
+  const [reactOpen, setReactOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressFired = useRef(false);
+
   const myReaction = message.reactions.find((r) => r.user_id === currentUserId)?.emoji;
 
   if (message.deleted_for_everyone) {
@@ -59,15 +61,53 @@ export function MessageBubble({ message, isMe, read, replyPreview, currentUserId
     return acc;
   }, {});
 
-  const copy = () => navigator.clipboard.writeText(message.content);
+  const copy = () => {
+    navigator.clipboard.writeText(message.content);
+    toast.success("Copied");
+  };
+
+  const startLongPress = () => {
+    longPressFired.current = false;
+    longPressTimer.current = window.setTimeout(() => {
+      longPressFired.current = true;
+      setMenuOpen(true);
+    }, 450);
+  };
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const menuItems = [
+    { label: "Reply", icon: ReplyIcon, onClick: onReply, show: true },
+    ...(isMe ? [{ label: "Edit", icon: Pencil, onClick: onEdit, show: true }] : []),
+    { label: "Forward", icon: Forward, onClick: () => toast("Forward coming soon"), show: true },
+    { label: "Copy", icon: Copy, onClick: copy, show: true },
+    { label: "Pin", icon: Pin, onClick: () => toast("Pin coming soon"), show: true },
+    ...(isMe ? [{ label: "Unsend", icon: Trash2, onClick: onDelete, show: true, danger: true }] : []),
+  ];
+
+  const iconBtn = "grid h-6 w-6 place-items-center rounded-full text-muted-foreground/70 hover:text-foreground hover:bg-accent/60 transition-colors";
 
   return (
     <div className={cn("group flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
-      <div className={cn("flex items-end gap-1 max-w-[85%] sm:max-w-[70%]", isMe && "flex-row-reverse")}>
+      <div className={cn("flex max-w-[85%] flex-col sm:max-w-[70%]", isMe ? "items-end" : "items-start")}>
         <div
+          onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}
+          onTouchStart={startLongPress}
+          onTouchEnd={cancelLongPress}
+          onTouchMove={cancelLongPress}
+          onTouchCancel={cancelLongPress}
+          onPointerDown={(e) => { if (e.pointerType === "touch") startLongPress(); }}
+          onPointerUp={cancelLongPress}
+          onPointerLeave={cancelLongPress}
           className={cn(
-            "relative rounded-2xl px-3 py-2 shadow-sm",
-            isMe ? "bg-bubble-me text-bubble-me-foreground rounded-br-sm" : "bg-bubble-them text-bubble-them-foreground rounded-bl-sm",
+            "relative rounded-2xl px-3 py-2 shadow-sm select-none",
+            isMe
+              ? "bg-bubble-me text-bubble-me-foreground rounded-br-sm"
+              : "bg-bubble-them text-bubble-them-foreground rounded-bl-sm",
           )}
         >
           {replyPreview && (
@@ -83,24 +123,70 @@ export function MessageBubble({ message, isMe, read, replyPreview, currentUserId
           <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/70" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>
-            {isMe && (read ? <CheckCheck className="h-3.5 w-3.5 text-sky-300" /> : <CheckCheck className="h-3.5 w-3.5 opacity-70" />)}
-            {isMe && !read && false && <Check className="h-3.5 w-3.5" />}
+            {isMe && <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />}
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+        {/* Action row: 3-dots · reply · smile */}
+        <div className={cn(
+          "mt-1 flex items-center gap-1 opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-100",
+          isMe ? "flex-row-reverse" : "flex-row",
+        )}>
+          {/* 3-dots menu (also opens on long-press / right-click) */}
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger asChild>
-              <button className="grid h-7 w-7 place-items-center rounded-full bg-card text-muted-foreground hover:text-foreground shadow" aria-label="React">
+              <button className={iconBtn} aria-label="More">
+                <MoreVertical className="h-3.5 w-3.5" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align={isMe ? "end" : "start"}
+              side="top"
+              className="w-56 rounded-2xl border-border/60 bg-popover/95 p-1.5 shadow-xl backdrop-blur"
+            >
+              <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+                {format(new Date(message.created_at), "hh:mm a")}
+              </div>
+              <div className="my-1 h-px bg-border/60" />
+              <div className="flex flex-col">
+                {menuItems.filter((i) => i.show).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.label}
+                      onClick={() => { item.onClick(); setMenuOpen(false); }}
+                      className={cn(
+                        "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-accent",
+                        "danger" in item && item.danger && "text-destructive hover:bg-destructive/10",
+                      )}
+                    >
+                      <span className="font-medium">{item.label}</span>
+                      <Icon className="h-4 w-4 opacity-90" />
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* Reply */}
+          <button className={iconBtn} onClick={onReply} aria-label="Reply">
+            <ReplyIcon className="h-3.5 w-3.5" />
+          </button>
+
+          {/* Reaction picker */}
+          <Popover open={reactOpen} onOpenChange={setReactOpen}>
+            <PopoverTrigger asChild>
+              <button className={iconBtn} aria-label="React">
                 <Smile className="h-3.5 w-3.5" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"}>
+            <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"} side="top">
               <div className="flex gap-0.5">
                 {REACTION_EMOJIS.map((e) => (
                   <button
                     key={e}
-                    onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setPickerOpen(false); }}
+                    onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
                     className={cn(
                       "grid h-8 w-8 place-items-center rounded-full text-lg hover:bg-accent",
                       myReaction === e && "bg-accent",
@@ -112,20 +198,6 @@ export function MessageBubble({ message, isMe, read, replyPreview, currentUserId
               </div>
             </PopoverContent>
           </Popover>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="grid h-7 w-7 place-items-center rounded-full bg-card text-muted-foreground hover:text-foreground shadow" aria-label="More">
-                <MoreVertical className="h-3.5 w-3.5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={isMe ? "end" : "start"}>
-              <DropdownMenuItem onClick={onReply}><ReplyIcon className="mr-2 h-4 w-4" /> Reply</DropdownMenuItem>
-              <DropdownMenuItem onClick={copy}><Copy className="mr-2 h-4 w-4" /> Copy</DropdownMenuItem>
-              {isMe && <DropdownMenuItem onClick={onEdit}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>}
-              {isMe && <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete for everyone</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
