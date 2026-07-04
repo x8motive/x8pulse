@@ -82,7 +82,7 @@ function ProfilePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className="min-h-full bg-background">
       <header className="flex items-center gap-3 border-b bg-card/80 backdrop-blur px-4 py-3 sticky top-0 z-10">
         <button onClick={() => navigate({ to: "/chat" })} className="grid h-9 w-9 place-items-center rounded-full hover:bg-accent">
           <ArrowLeft className="h-5 w-5" />
