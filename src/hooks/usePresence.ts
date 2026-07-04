@@ -47,7 +47,7 @@ export function usePresenceMap(userIds: string[]) {
     });
 
     const channel = supabase
-      .channel(`presence-profiles-${key}`)
+      .channel(`presence-profiles-${key}-${Math.random().toString(36).slice(2, 10)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (payload) => {
         const row = payload.new as { id: string; last_seen: string };
         if (!userIds.includes(row.id)) return;
