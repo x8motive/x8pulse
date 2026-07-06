@@ -49,7 +49,7 @@ export function MessageBubble({
   if (message.deleted_for_everyone) {
     return (
       <div className={cn("flex", isMe ? "justify-end" : "justify-start")}>
-        <div className="max-w-[80%] rounded-2xl bg-muted/40 px-4 py-2 text-xs italic text-muted-foreground">
+        <div className="max-w-[80%] rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-xs italic text-muted-foreground backdrop-blur-md">
           🚫 This message was deleted
         </div>
       </div>
@@ -104,10 +104,10 @@ export function MessageBubble({
           onPointerUp={cancelLongPress}
           onPointerLeave={cancelLongPress}
           className={cn(
-            "relative rounded-2xl px-3 py-2 shadow-sm select-none",
+            "relative rounded-2xl border px-3 py-2 shadow-sm select-none backdrop-blur-md",
             isMe
-              ? "bg-bubble-me text-bubble-me-foreground rounded-br-sm"
-              : "bg-bubble-them text-bubble-them-foreground rounded-bl-sm",
+              ? "border-white/10 bg-bubble-me/75 text-bubble-me-foreground rounded-br-sm"
+              : "border-white/10 bg-bubble-them/65 text-bubble-them-foreground rounded-bl-sm",
           )}
         >
           {replyPreview && (
@@ -120,7 +120,7 @@ export function MessageBubble({
             </div>
           )}
           <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
-          <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/70" : "text-muted-foreground")}>
+          <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/80" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>
             {isMe && <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />}
@@ -142,7 +142,7 @@ export function MessageBubble({
             <PopoverContent
               align={isMe ? "end" : "start"}
               side="top"
-              className="w-56 rounded-2xl border-border/60 bg-popover/95 p-1.5 shadow-xl backdrop-blur"
+              className="w-56 rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-xl backdrop-blur-xl"
             >
               <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
                 {format(new Date(message.created_at), "hh:mm a")}
@@ -208,7 +208,7 @@ export function MessageBubble({
               key={emoji}
               onClick={() => { if (myReaction === emoji) onUnreact(); else onReact(emoji); }}
               className={cn(
-                "rounded-full border bg-card px-2 py-0.5 text-xs shadow-sm",
+                "rounded-full border bg-black/40 px-2 py-0.5 text-xs shadow-sm backdrop-blur-md",
                 myReaction === emoji && "border-primary bg-primary/20",
               )}
             >

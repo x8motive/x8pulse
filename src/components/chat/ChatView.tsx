@@ -152,22 +152,22 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   }, [messages]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-transparent">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b bg-card/80 backdrop-blur px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-3 border-b border-[rgba(255,30,60,0.15)] bg-black/25 backdrop-blur-xl px-3 py-2.5 sm:px-4">
         {onBack && (
-          <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full hover:bg-accent md:hidden" aria-label="Back">
+          <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10 md:hidden" aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
         <div className="relative shrink-0">
           <Avatar path={other.avatarUrl} name={other.displayName} size={40} onClick={() => onOpenProfilePic?.(other.avatarUrl)} />
           {status.online && (
-            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" aria-label="Active now" />
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0a0a0a] bg-emerald-500" aria-label="Active now" />
           )}
         </div>
         <div className="min-w-0">
-          <div className="truncate font-semibold">{other.displayName}</div>
+          <div className="truncate font-semibold text-foreground">{other.displayName}</div>
           <div className={cn("truncate text-xs", status.online ? "text-emerald-500" : "text-muted-foreground")}>
             {status.online ? "Active now" : status.label}
           </div>
@@ -176,11 +176,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       </div>
 
       {/* Messages */}
-      <div ref={scrollerRef} className="chat-bg flex-1 overflow-y-auto px-2 py-4 scrollbar-thin sm:px-6">
+      <div ref={scrollerRef} className="flex-1 overflow-y-auto bg-transparent px-2 py-4 scrollbar-thin sm:px-6">
         <div className="flex w-full flex-col gap-2">
           {grouped.map((g) => (
             <div key={g.label} className="flex flex-col gap-2">
-              <div className="my-2 self-center rounded-full bg-card/70 px-3 py-0.5 text-[11px] text-muted-foreground">{g.label}</div>
+              <div className="my-2 self-center rounded-full bg-black/40 px-3 py-0.5 text-[11px] text-muted-foreground backdrop-blur-md border border-white/10">{g.label}</div>
               {g.items.map((m) => {
                 const isMe = m.sender_id === currentUserId;
                 const read = isMe && otherLastRead ? new Date(otherLastRead) >= new Date(m.created_at) : false;
