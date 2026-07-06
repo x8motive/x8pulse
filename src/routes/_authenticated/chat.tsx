@@ -79,9 +79,8 @@ function ChatPage() {
   };
 
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
-
-  const sidebarRef = useRef<HTMLElement>(null);
   const handleSidebarMove = (e: React.MouseEvent<HTMLElement>) => {
+
     const el = sidebarRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
