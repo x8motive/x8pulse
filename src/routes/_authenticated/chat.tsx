@@ -163,9 +163,8 @@ function ChatPage() {
             </div>
           )}
         </div>
-
-        )}
       </main>
+
 
       <AvatarPreview path={previewUrl} open={previewOpen} onOpenChange={setPreviewOpen} />
     </div>
