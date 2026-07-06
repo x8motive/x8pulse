@@ -109,7 +109,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
 
   return (
 
-    <ul className="divide-y divide-border/40">
+    <ul className="flex flex-col gap-1 p-2">
       {items.map((it) => {
         const active = it.conversationId === activeConversationId;
         const status = presenceStatus(presence[it.otherUserId]);
@@ -119,10 +119,11 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
               type="button"
               onClick={() => onSelect(it)}
               className={cn(
-                "flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-accent/50",
-                active && "bg-accent",
+                "chat-card flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left",
+                active && "is-active",
               )}
             >
+
               <div className="relative shrink-0">
                 <Avatar path={it.avatarUrl} name={it.displayName} size={48} />
                 {status.online && (
