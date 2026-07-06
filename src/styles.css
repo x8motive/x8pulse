@@ -37,36 +37,37 @@
   --color-bubble-them-foreground: var(--bubble-them-foreground);
 }
 
-/* Dark messaging theme by default */
+/* Cyberpunk neon-red messaging theme */
 :root {
-  --radius: 0.875rem;
-  --background: oklch(0.18 0.015 250);
-  --foreground: oklch(0.96 0.005 250);
-  --card: oklch(0.22 0.018 250);
-  --card-foreground: oklch(0.96 0.005 250);
-  --popover: oklch(0.24 0.02 250);
-  --popover-foreground: oklch(0.96 0.005 250);
-  --primary: oklch(0.72 0.16 165);
-  --primary-foreground: oklch(0.15 0.02 165);
-  --secondary: oklch(0.28 0.02 250);
-  --secondary-foreground: oklch(0.96 0.005 250);
-  --muted: oklch(0.26 0.018 250);
-  --muted-foreground: oklch(0.68 0.02 250);
-  --accent: oklch(0.32 0.04 200);
-  --accent-foreground: oklch(0.96 0.005 250);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0.005 250);
-  --border: oklch(0.3 0.018 250);
-  --input: oklch(0.28 0.018 250);
-  --ring: oklch(0.72 0.16 165);
-  --sidebar: oklch(0.2 0.016 250);
-  --sidebar-foreground: oklch(0.96 0.005 250);
-  --bubble-me: oklch(0.42 0.11 165);
-  --bubble-me-foreground: oklch(0.98 0.005 250);
-  --bubble-them: oklch(0.27 0.02 250);
-  --bubble-them-foreground: oklch(0.96 0.005 250);
+  --radius: 1rem;
+  --background: oklch(0.08 0.005 20);
+  --foreground: oklch(0.98 0.005 20);
+  --card: oklch(0.11 0.008 20);
+  --card-foreground: oklch(0.98 0.005 20);
+  --popover: oklch(0.11 0.01 20);
+  --popover-foreground: oklch(0.98 0.005 20);
+  --primary: oklch(0.65 0.25 22);
+  --primary-foreground: oklch(0.98 0.005 20);
+  --secondary: oklch(0.15 0.01 20);
+  --secondary-foreground: oklch(0.98 0.005 20);
+  --muted: oklch(0.14 0.008 20);
+  --muted-foreground: oklch(0.68 0.02 20);
+  --accent: oklch(0.2 0.05 25);
+  --accent-foreground: oklch(0.98 0.005 20);
+  --destructive: oklch(0.62 0.24 25);
+  --destructive-foreground: oklch(0.98 0.005 20);
+  --border: oklch(0.22 0.02 20 / 0.5);
+  --input: oklch(0.16 0.01 20);
+  --ring: oklch(0.65 0.25 22);
+  --sidebar: oklch(0.09 0.006 20);
+  --sidebar-foreground: oklch(0.98 0.005 20);
+  --bubble-me: oklch(0.55 0.22 22);
+  --bubble-me-foreground: oklch(0.99 0.005 20);
+  --bubble-them: oklch(0.16 0.01 20);
+  --bubble-them-foreground: oklch(0.98 0.005 20);
   color-scheme: dark;
 }
+
 
 @layer base {
   * { border-color: var(--color-border); }
