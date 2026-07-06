@@ -80,18 +80,37 @@ function ChatPage() {
 
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
 
+  const sidebarRef = useRef<HTMLElement>(null);
+  const handleSidebarMove = (e: React.MouseEvent<HTMLElement>) => {
+    const el = sidebarRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--cursor-x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--cursor-y", `${e.clientY - rect.top}px`);
+    el.style.setProperty("--cursor-intensity", "0.08");
+  };
+  const handleSidebarLeave = () => {
+    const el = sidebarRef.current;
+    if (el) el.style.setProperty("--cursor-intensity", "0");
+  };
+
   return (
-    <div className="flex h-full w-full overflow-hidden">
+    <div className="flex h-full w-full overflow-hidden bg-[#050505]">
       {/* Sidebar */}
-      <aside className={cn(
-        "flex flex-col bg-sidebar border-r w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
-        active ? "hidden md:flex" : "flex",
-      )}>
-        <div className="flex items-center gap-3 border-b px-4 py-3">
+      <aside
+        ref={sidebarRef}
+        onMouseMove={handleSidebarMove}
+        onMouseLeave={handleSidebarLeave}
+        className={cn(
+          "cyber-sidebar relative z-10 flex flex-col w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
+          active ? "hidden md:flex" : "flex",
+        )}
+      >
+        <div className="relative z-10 flex items-center gap-3 border-b border-[rgba(255,30,60,0.12)] px-4 py-3">
           <Avatar path={profile?.avatar_url} name={profile?.display_name} size={40} onClick={() => openPreview(profile?.avatar_url ?? null)} />
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold flex items-center gap-1.5">
-              <MessageCircleHeart className="h-4 w-4 text-primary" /> Pulse
+              <MessageCircleHeart className="h-4 w-4 text-primary drop-shadow-[0_0_8px_rgba(255,23,68,0.7)]" /> Pulse
             </div>
             <div className="truncate text-xs text-muted-foreground">@{profile?.username}</div>
           </div>
@@ -103,41 +122,48 @@ function ChatPage() {
           </Button>
         </div>
 
-        <div className="border-b p-3">
-          <UserSearch currentUserId={user.id} onSelect={startConversation} />
+        <div className="relative z-10 border-b border-[rgba(255,30,60,0.1)] p-3">
+          <div className="cyber-search">
+            <UserSearch currentUserId={user.id} onSelect={startConversation} />
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-thin">
+        <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
           <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
         </div>
       </aside>
 
       {/* Chat pane */}
-      <main className={cn("flex-1 min-w-0", active ? "flex" : "hidden md:flex")}>
-        {active ? (
-          <ChatView
-            key={active.conversationId}
-            conversationId={active.conversationId}
-            currentUserId={user.id}
-            other={{
-              id: active.otherUserId,
-              username: active.username,
-              displayName: active.displayName,
-              avatarUrl: active.avatarUrl,
-            }}
-            onBack={() => setActive(null)}
-            onOpenProfilePic={openPreview}
-          />
-        ) : (
-          <div className="chat-bg flex flex-1 flex-col items-center justify-center text-center px-8">
-            <div className="grid h-20 w-20 place-items-center rounded-3xl bg-primary/20 text-primary">
-              <MessageCircleHeart className="h-10 w-10" />
+      <main className={cn("relative flex-1 min-w-0", active ? "flex" : "hidden md:flex")}>
+        <AuroraBackground />
+        <div className="relative z-10 flex flex-1 min-w-0">
+          {active ? (
+            <ChatView
+              key={active.conversationId}
+              conversationId={active.conversationId}
+              currentUserId={user.id}
+              other={{
+                id: active.otherUserId,
+                username: active.username,
+                displayName: active.displayName,
+                avatarUrl: active.avatarUrl,
+              }}
+              onBack={() => setActive(null)}
+              onOpenProfilePic={openPreview}
+            />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center text-center px-8">
+              <div className="grid h-20 w-20 place-items-center rounded-3xl border border-[rgba(255,23,68,0.4)] bg-[rgba(255,23,68,0.08)] text-primary shadow-[0_0_60px_rgba(255,23,68,0.35)]">
+                <MessageCircleHeart className="h-10 w-10" />
+              </div>
+              <h2 className="mt-6 text-2xl font-semibold">Your conversations live here</h2>
+              <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                Search a username to start a new chat, or pick an existing one from the list.
+              </p>
             </div>
-            <h2 className="mt-6 text-2xl font-semibold">Your conversations live here</h2>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-              Search a username to start a new chat, or pick an existing one from the list.
-            </p>
-          </div>
+          )}
+        </div>
+
         )}
       </main>
 
