@@ -208,7 +208,7 @@ export function MessageBubble({
               key={emoji}
               onClick={() => { if (myReaction === emoji) onUnreact(); else onReact(emoji); }}
               className={cn(
-                "rounded-full border bg-card px-2 py-0.5 text-xs shadow-sm",
+                "rounded-full border bg-black/40 px-2 py-0.5 text-xs shadow-sm backdrop-blur-md",
                 myReaction === emoji && "border-primary bg-primary/20",
               )}
             >
