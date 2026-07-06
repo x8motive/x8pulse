@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile } from "@/hooks/useAuth";
 import { ChatList, type ChatListItem } from "@/components/chat/ChatList";
@@ -7,12 +7,14 @@ import { ChatView } from "@/components/chat/ChatView";
 import { UserSearch } from "@/components/chat/UserSearch";
 import { Avatar } from "@/components/chat/Avatar";
 import { AvatarPreview } from "@/components/chat/AvatarPreview";
+import { AuroraBackground } from "@/components/chat/AuroraBackground";
 import { Button } from "@/components/ui/button";
 import { LogOut, User as UserIcon, MessageCircleHeart } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
+
 
 
 export const Route = createFileRoute("/_authenticated/chat")({
