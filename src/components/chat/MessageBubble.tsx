@@ -142,7 +142,7 @@ export function MessageBubble({
             <PopoverContent
               align={isMe ? "end" : "start"}
               side="top"
-              className="w-56 rounded-2xl border-border/60 bg-popover/95 p-1.5 shadow-xl backdrop-blur"
+              className="w-56 rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-xl backdrop-blur-xl"
             >
               <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
                 {format(new Date(message.created_at), "hh:mm a")}
