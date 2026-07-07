@@ -42,7 +42,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const loadMessages = async () => {
     const { data: msgs } = await supabase
       .from("messages")
-      .select("id, content, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
+      .select("id, content, image_url, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     const ids = (msgs ?? []).map((m) => m.id);
@@ -58,6 +58,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     const merged: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
     setMessages(merged);
   };
+
 
   const loadOtherRead = async () => {
     const { data } = await supabase
