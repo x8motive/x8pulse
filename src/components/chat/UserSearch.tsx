@@ -25,6 +25,10 @@ export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearc
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    onQueryChange?.(q);
+  }, [q, onQueryChange]);
+
+  useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const term = q.trim().toLowerCase();
     if (!term) { setResults([]); return; }
@@ -38,6 +42,7 @@ export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearc
       setResults((data ?? []) as SearchResult[]);
     }, 180);
   }, [q, currentUserId]);
+
 
   return (
     <div className="relative">
