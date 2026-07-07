@@ -125,13 +125,16 @@ function ChatPage() {
 
         <div className="relative z-10 border-b border-[rgba(255,30,60,0.1)] p-3">
           <div className="cyber-search">
-            <UserSearch currentUserId={user.id} onSelect={startConversation} />
+            <UserSearch currentUserId={user.id} onSelect={startConversation} onQueryChange={setSearchQuery} />
           </div>
         </div>
 
-        <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
-          <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
-        </div>
+        {searchQuery.trim() === "" && (
+          <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
+            <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
+          </div>
+        )}
+
       </aside>
 
       {/* Chat pane */}
