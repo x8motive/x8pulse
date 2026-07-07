@@ -126,7 +126,24 @@ export function MessageBubble({
               <div className="truncate opacity-75">{replyPreview.preview}</div>
             </div>
           )}
-          <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+          {message.image_url && (
+            <button
+              type="button"
+              onClick={() => onOpenImage?.(message.image_url!)}
+              className="mb-1 block overflow-hidden rounded-xl border border-white/10"
+            >
+              <img
+                src={message.image_url}
+                alt="Photo"
+                className="max-h-80 w-auto max-w-full object-cover"
+                loading="lazy"
+              />
+            </button>
+          )}
+          {message.content && (
+            <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+          )}
+
           <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/80" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>
