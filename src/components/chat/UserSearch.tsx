@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 interface UserSearchProps {
   currentUserId: string;
   onSelect: (userId: string) => void;
+  onQueryChange?: (q: string) => void;
 }
+
 
 interface SearchResult {
   id: string;
@@ -16,11 +18,15 @@ interface SearchResult {
   avatar_url: string | null;
 }
 
-export function UserSearch({ currentUserId, onSelect }: UserSearchProps) {
+export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearchProps) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    onQueryChange?.(q);
+  }, [q, onQueryChange]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -36,6 +42,7 @@ export function UserSearch({ currentUserId, onSelect }: UserSearchProps) {
       setResults((data ?? []) as SearchResult[]);
     }, 180);
   }, [q, currentUserId]);
+
 
   return (
     <div className="relative">
