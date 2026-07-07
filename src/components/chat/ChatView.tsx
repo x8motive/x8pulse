@@ -154,7 +154,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   return (
     <div className="flex h-full flex-col bg-transparent">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-[rgba(255,30,60,0.15)] bg-black/25 backdrop-blur-xl px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-3 border-b border-[rgba(255,30,60,0.15)] bg-black/70 px-3 py-2.5 sm:px-4">
         {onBack && (
           <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10 md:hidden" aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
@@ -180,7 +180,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
         <div className="flex w-full flex-col gap-2">
           {grouped.map((g) => (
             <div key={g.label} className="flex flex-col gap-2">
-              <div className="my-2 self-center rounded-full bg-black/40 px-3 py-0.5 text-[11px] text-muted-foreground backdrop-blur-md border border-white/10">{g.label}</div>
+              <div className="my-2 self-center rounded-full bg-black/40 px-3 py-0.5 text-[11px] text-muted-foreground border border-white/10">{g.label}</div>
               {g.items.map((m) => {
                 const isMe = m.sender_id === currentUserId;
                 const read = isMe && otherLastRead ? new Date(otherLastRead) >= new Date(m.created_at) : false;
