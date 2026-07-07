@@ -24,6 +24,7 @@ interface ReplyPreview {
   preview: string;
 }
 
+
 interface MessageBubbleProps {
   message: MessageData;
   isMe: boolean;
