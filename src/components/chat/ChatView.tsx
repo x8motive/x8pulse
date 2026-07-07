@@ -189,7 +189,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                 const replyPreview = replyMsg
                   ? {
                       senderName: replyMsg.sender_id === currentUserId ? "You" : other.displayName,
-                      preview: replyMsg.deleted_for_everyone ? "Deleted message" : replyMsg.content,
+                      preview: replyMsg.deleted_for_everyone
+                        ? "Deleted message"
+                        : replyMsg.image_url
+                          ? "📷 Photo"
+                          : (replyMsg.content ?? ""),
                     }
                   : null;
                 return (
@@ -200,17 +204,19 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                     read={read}
                     replyPreview={replyPreview}
                     currentUserId={currentUserId}
+                    onOpenImage={onOpenProfilePic}
                     onReact={(e) => react(m.id, e)}
                     onUnreact={() => unreact(m.id)}
                     onReply={() => setReply({
                       id: m.id,
                       senderName: isMe ? "Yourself" : other.displayName,
-                      preview: m.content,
+                      preview: m.image_url ? "📷 Photo" : (m.content ?? ""),
                     })}
-                    onEdit={() => setEditing({ id: m.id, text: m.content })}
+                    onEdit={() => setEditing({ id: m.id, text: m.content ?? "" })}
                     onDelete={() => deleteMessage(m.id)}
                   />
                 );
+
               })}
             </div>
           ))}
