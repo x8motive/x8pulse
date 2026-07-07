@@ -3,12 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { MessageBubble, type MessageData } from "./MessageBubble";
 import { MessageInput, type ReplyContext } from "./MessageInput";
 import { Avatar } from "./Avatar";
+import { PhotoPreview } from "./PhotoPreview";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
+
 
 
 
