@@ -29,7 +29,10 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [reply, setReply] = useState<ReplyContext | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
+
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
 
