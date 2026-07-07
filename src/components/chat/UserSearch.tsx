@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 interface UserSearchProps {
   currentUserId: string;
   onSelect: (userId: string) => void;
+  onQueryChange?: (q: string) => void;
 }
+
 
 interface SearchResult {
   id: string;
