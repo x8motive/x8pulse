@@ -236,7 +236,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                     read={read}
                     replyPreview={replyPreview}
                     currentUserId={currentUserId}
-                    onOpenImage={onOpenProfilePic}
+                    onOpenImage={(url) => { setPhotoUrl(url); setPhotoOpen(true); }}
                     onReact={(e) => react(m.id, e)}
                     onUnreact={() => unreact(m.id)}
                     onReply={() => setReply({
