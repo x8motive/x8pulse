@@ -42,8 +42,9 @@ interface MessageBubbleProps {
 
 export function MessageBubble({
   message, isMe, read, replyPreview, currentUserId,
-  onReact, onUnreact, onReply, onEdit, onDelete,
+  onReact, onUnreact, onReply, onEdit, onDelete, onOpenImage,
 }: MessageBubbleProps) {
+
   const [reactOpen, setReactOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const longPressTimer = useRef<number | null>(null);
