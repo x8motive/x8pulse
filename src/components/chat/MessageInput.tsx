@@ -26,6 +26,16 @@ export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, o
   const [showEmoji, setShowEmoji] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handlePickPhoto = () => fileRef.current?.click();
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !onSendImage) return;
+    await onSendImage(file);
+  };
+
 
   useEffect(() => {
     if (editingText !== null && editingText !== undefined) {
