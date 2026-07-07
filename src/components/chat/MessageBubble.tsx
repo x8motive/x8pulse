@@ -8,7 +8,8 @@ import { toast } from "sonner";
 
 export interface MessageData {
   id: string;
-  content: string;
+  content: string | null;
+  image_url?: string | null;
   sender_id: string;
   created_at: string;
   edited_at: string | null;
@@ -17,10 +18,12 @@ export interface MessageData {
   reactions: { user_id: string; emoji: string }[];
 }
 
+
 interface ReplyPreview {
   senderName: string;
   preview: string;
 }
+
 
 interface MessageBubbleProps {
   message: MessageData;
@@ -33,12 +36,15 @@ interface MessageBubbleProps {
   onReply: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onOpenImage?: (url: string) => void;
 }
+
 
 export function MessageBubble({
   message, isMe, read, replyPreview, currentUserId,
-  onReact, onUnreact, onReply, onEdit, onDelete,
+  onReact, onUnreact, onReply, onEdit, onDelete, onOpenImage,
 }: MessageBubbleProps) {
+
   const [reactOpen, setReactOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const longPressTimer = useRef<number | null>(null);
@@ -62,9 +68,10 @@ export function MessageBubble({
   }, {});
 
   const copy = () => {
-    navigator.clipboard.writeText(message.content);
+    navigator.clipboard.writeText(message.content ?? "");
     toast.success("Copied");
   };
+
 
   const startLongPress = () => {
     longPressFired.current = false;
@@ -119,7 +126,24 @@ export function MessageBubble({
               <div className="truncate opacity-75">{replyPreview.preview}</div>
             </div>
           )}
-          <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+          {message.image_url && (
+            <button
+              type="button"
+              onClick={() => onOpenImage?.(message.image_url!)}
+              className="mb-1 block overflow-hidden rounded-xl border border-white/10"
+            >
+              <img
+                src={message.image_url}
+                alt="Photo"
+                className="max-h-80 w-auto max-w-full object-cover"
+                loading="lazy"
+              />
+            </button>
+          )}
+          {message.content && (
+            <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+          )}
+
           <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/80" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>

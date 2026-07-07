@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
-import { Smile, Send, X, Reply } from "lucide-react";
+import { Smile, Send, X, Reply, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export interface ReplyContext {
 
 interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
+  onSendImage?: (file: File) => Promise<void>;
   editingText?: string | null;
   onEditCancel?: () => void;
   onEditSave?: (text: string) => Promise<void>;
@@ -19,11 +20,22 @@ interface MessageInputProps {
   onReplyCancel?: () => void;
 }
 
-export function MessageInput({ onSend, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handlePickPhoto = () => fileRef.current?.click();
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !onSendImage) return;
+    await onSendImage(file);
+  };
+
 
   useEffect(() => {
     if (editingText !== null && editingText !== undefined) {
@@ -103,7 +115,29 @@ export function MessageInput({ onSend, editingText, onEditCancel, onEditSave, re
           )}
         </div>
 
+        {onSendImage && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePhotoChange}
+            />
+            <button
+              type="button"
+              onClick={handlePickPhoto}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-primary transition-colors"
+              aria-label="Send photo"
+              title="Send photo"
+            >
+              <ImageIcon className="h-5 w-5" />
+            </button>
+          </>
+        )}
+
         <textarea
+
           ref={taRef}
           value={text}
           onChange={(e) => setText(e.target.value)}

@@ -3,12 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { MessageBubble, type MessageData } from "./MessageBubble";
 import { MessageInput, type ReplyContext } from "./MessageInput";
 import { Avatar } from "./Avatar";
+import { PhotoPreview } from "./PhotoPreview";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
+
 
 
 
@@ -27,7 +29,10 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [reply, setReply] = useState<ReplyContext | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
+
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
 
@@ -42,7 +47,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const loadMessages = async () => {
     const { data: msgs } = await supabase
       .from("messages")
-      .select("id, content, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
+      .select("id, content, image_url, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     const ids = (msgs ?? []).map((m) => m.id);
@@ -58,6 +63,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     const merged: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
     setMessages(merged);
   };
+
 
   const loadOtherRead = async () => {
     const { data } = await supabase
@@ -110,6 +116,33 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     if (error) toast.error("Failed to send: " + error.message);
     setReply(null);
   };
+
+  const sendImage = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Only images allowed");
+      return;
+    }
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${currentUserId}/${conversationId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: upErr } = await supabase.storage.from("chat-photos").upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (upErr) { toast.error("Upload failed: " + upErr.message); return; }
+    const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
+    const url = signed?.signedUrl ?? null;
+    if (!url) { toast.error("Could not create URL"); return; }
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: currentUserId,
+      content: null,
+      image_url: url,
+      reply_to: reply?.id ?? null,
+    });
+    if (error) toast.error("Failed to send: " + error.message);
+    setReply(null);
+  };
+
 
   const saveEdit = async (text: string) => {
     if (!editing) return;
@@ -188,7 +221,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                 const replyPreview = replyMsg
                   ? {
                       senderName: replyMsg.sender_id === currentUserId ? "You" : other.displayName,
-                      preview: replyMsg.deleted_for_everyone ? "Deleted message" : replyMsg.content,
+                      preview: replyMsg.deleted_for_everyone
+                        ? "Deleted message"
+                        : replyMsg.image_url
+                          ? "📷 Photo"
+                          : (replyMsg.content ?? ""),
                     }
                   : null;
                 return (
@@ -199,17 +236,19 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                     read={read}
                     replyPreview={replyPreview}
                     currentUserId={currentUserId}
+                    onOpenImage={(url) => { setPhotoUrl(url); setPhotoOpen(true); }}
                     onReact={(e) => react(m.id, e)}
                     onUnreact={() => unreact(m.id)}
                     onReply={() => setReply({
                       id: m.id,
                       senderName: isMe ? "Yourself" : other.displayName,
-                      preview: m.content,
+                      preview: m.image_url ? "📷 Photo" : (m.content ?? ""),
                     })}
-                    onEdit={() => setEditing({ id: m.id, text: m.content })}
+                    onEdit={() => setEditing({ id: m.id, text: m.content ?? "" })}
                     onDelete={() => deleteMessage(m.id)}
                   />
                 );
+
               })}
             </div>
           ))}
@@ -223,12 +262,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
 
       <MessageInput
         onSend={send}
+        onSendImage={sendImage}
         replyTo={reply}
         onReplyCancel={() => setReply(null)}
         editingText={editing?.text ?? null}
         onEditCancel={() => setEditing(null)}
         onEditSave={saveEdit}
       />
+
+      <PhotoPreview url={photoUrl} open={photoOpen} onOpenChange={setPhotoOpen} />
     </div>
   );
 }
+

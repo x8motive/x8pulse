@@ -95,32 +95,35 @@ export type Database = {
       }
       messages: {
         Row: {
-          content: string
+          content: string | null
           conversation_id: string
           created_at: string
           deleted_for_everyone: boolean
           edited_at: string | null
           id: string
+          image_url: string | null
           reply_to: string | null
           sender_id: string
         }
         Insert: {
-          content: string
+          content?: string | null
           conversation_id: string
           created_at?: string
           deleted_for_everyone?: boolean
           edited_at?: string | null
           id?: string
+          image_url?: string | null
           reply_to?: string | null
           sender_id: string
         }
         Update: {
-          content?: string
+          content?: string | null
           conversation_id?: string
           created_at?: string
           deleted_for_everyone?: boolean
           edited_at?: string | null
           id?: string
+          image_url?: string | null
           reply_to?: string | null
           sender_id?: string
         }
