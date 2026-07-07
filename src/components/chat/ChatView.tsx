@@ -262,12 +262,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
 
       <MessageInput
         onSend={send}
+        onSendImage={sendImage}
         replyTo={reply}
         onReplyCancel={() => setReply(null)}
         editingText={editing?.text ?? null}
         onEditCancel={() => setEditing(null)}
         onEditSave={saveEdit}
       />
+
+      <PhotoPreview url={photoUrl} open={photoOpen} onOpenChange={setPhotoOpen} />
     </div>
   );
 }
+
