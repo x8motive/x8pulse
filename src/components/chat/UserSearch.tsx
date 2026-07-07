@@ -18,7 +18,7 @@ interface SearchResult {
   avatar_url: string | null;
 }
 
-export function UserSearch({ currentUserId, onSelect }: UserSearchProps) {
+export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearchProps) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
