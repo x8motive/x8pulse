@@ -115,7 +115,29 @@ export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, o
           )}
         </div>
 
+        {onSendImage && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePhotoChange}
+            />
+            <button
+              type="button"
+              onClick={handlePickPhoto}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-primary transition-colors"
+              aria-label="Send photo"
+              title="Send photo"
+            >
+              <ImageIcon className="h-5 w-5" />
+            </button>
+          </>
+        )}
+
         <textarea
+
           ref={taRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
