@@ -65,9 +65,10 @@ export function MessageBubble({
   }, {});
 
   const copy = () => {
-    navigator.clipboard.writeText(message.content);
+    navigator.clipboard.writeText(message.content ?? "");
     toast.success("Copied");
   };
+
 
   const startLongPress = () => {
     longPressFired.current = false;
