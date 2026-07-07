@@ -8,7 +8,8 @@ import { toast } from "sonner";
 
 export interface MessageData {
   id: string;
-  content: string;
+  content: string | null;
+  image_url?: string | null;
   sender_id: string;
   created_at: string;
   edited_at: string | null;
@@ -16,6 +17,7 @@ export interface MessageData {
   reply_to: string | null;
   reactions: { user_id: string; emoji: string }[];
 }
+
 
 interface ReplyPreview {
   senderName: string;
