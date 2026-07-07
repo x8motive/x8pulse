@@ -36,7 +36,9 @@ interface MessageBubbleProps {
   onReply: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onOpenImage?: (url: string) => void;
 }
+
 
 export function MessageBubble({
   message, isMe, read, replyPreview, currentUserId,
