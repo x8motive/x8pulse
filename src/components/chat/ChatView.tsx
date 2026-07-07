@@ -112,6 +112,33 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     setReply(null);
   };
 
+  const sendImage = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Only images allowed");
+      return;
+    }
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${currentUserId}/${conversationId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: upErr } = await supabase.storage.from("chat-photos").upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (upErr) { toast.error("Upload failed: " + upErr.message); return; }
+    const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
+    const url = signed?.signedUrl ?? null;
+    if (!url) { toast.error("Could not create URL"); return; }
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: currentUserId,
+      content: null,
+      image_url: url,
+      reply_to: reply?.id ?? null,
+    });
+    if (error) toast.error("Failed to send: " + error.message);
+    setReply(null);
+  };
+
+
   const saveEdit = async (text: string) => {
     if (!editing) return;
     const { error } = await supabase.from("messages").update({ content: text, edited_at: new Date().toISOString() }).eq("id", editing.id);
