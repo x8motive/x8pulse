@@ -36,7 +36,9 @@ function ChatPage() {
   const [active, setActive] = useState<ActiveChat | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const sidebarRef = useRef<HTMLElement>(null);
+
 
   usePresenceHeartbeat(user?.id);
 
