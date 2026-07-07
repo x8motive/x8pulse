@@ -62,7 +62,7 @@ export function MessageInput({ onSend, editingText, onEditCancel, onEditSave, re
   };
 
   return (
-    <div className="border-t border-[rgba(255,30,60,0.15)] bg-black/25 backdrop-blur-xl px-2 py-2 sm:px-4 sm:py-3">
+    <div className="border-t border-[rgba(255,30,60,0.15)] bg-black/70 px-2 py-2 sm:px-4 sm:py-3">
       {replyTo && (
         <div className="mb-2 flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
           <Reply className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
