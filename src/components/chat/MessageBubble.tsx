@@ -164,8 +164,9 @@ export function MessageBubble({
               </button>
             </PopoverTrigger>
             <PopoverContent
-              align={isMe ? "end" : "start"}
+              align={isMe ? "start" : "end"}
               side="top"
+              sideOffset={6}
               className="w-56 rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-xl"
             >
               <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
