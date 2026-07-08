@@ -151,3 +151,11 @@
 /* Global 125% UI scale */
 html { zoom: 1.25; }
 
+/* Shift own-message 3-dots menu to the left on desktop so it doesn't overflow */
+@media (min-width: 768px) {
+  [data-radix-popper-content-wrapper]:has(> [data-msg-menu="me"]) {
+    margin-left: -350px !important;
+  }
+}
+
+
