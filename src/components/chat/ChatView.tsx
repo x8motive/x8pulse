@@ -185,7 +185,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   }, [messages]);
 
   return (
-    <div className="flex h-full flex-col bg-transparent">
+    <div className="flex h-full w-full min-w-0 flex-1 flex-col bg-transparent">
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-[rgba(255,30,60,0.15)] bg-black/70 px-3 py-2.5 sm:px-4">
         {onBack && (
