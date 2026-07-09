@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { format } from "date-fns";
-import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin } from "lucide-react";
+import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REACTION_EMOJIS } from "@/lib/chat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,6 +16,7 @@ export interface MessageData {
   deleted_for_everyone: boolean;
   reply_to: string | null;
   reactions: { user_id: string; emoji: string }[];
+  pending?: boolean;
 }
 
 
