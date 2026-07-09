@@ -328,6 +328,8 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       <MessageInput
         onSend={send}
         onSendImage={sendImage}
+        onTyping={emitTyping}
+        onStopTyping={emitStopTyping}
         replyTo={reply}
         onReplyCancel={() => setReply(null)}
         editingText={editing?.text ?? null}
