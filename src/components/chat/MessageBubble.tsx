@@ -142,13 +142,17 @@ export function MessageBubble({
             </button>
           )}
           {message.content && (
-            <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+            <div className="whitespace-pre-wrap break-words text-sm">{renderWithLinks(message.content, isMe)}</div>
           )}
 
           <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/80" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>
-            {isMe && <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />}
+            {isMe && (
+              message.pending
+                ? <Loader2 className="h-3 w-3 animate-spin opacity-80" aria-label="Sending" />
+                : <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />
+            )}
           </div>
         </div>
 
