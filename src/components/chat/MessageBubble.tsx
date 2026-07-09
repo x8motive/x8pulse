@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { format } from "date-fns";
-import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin } from "lucide-react";
+import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REACTION_EMOJIS } from "@/lib/chat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,6 +16,7 @@ export interface MessageData {
   deleted_for_everyone: boolean;
   reply_to: string | null;
   reactions: { user_id: string; emoji: string }[];
+  pending?: boolean;
 }
 
 
@@ -141,13 +142,17 @@ export function MessageBubble({
             </button>
           )}
           {message.content && (
-            <div className="whitespace-pre-wrap break-words text-sm">{message.content}</div>
+            <div className="whitespace-pre-wrap break-words text-sm">{renderWithLinks(message.content, isMe)}</div>
           )}
 
           <div className={cn("mt-0.5 flex items-center gap-1 text-[10px]", isMe ? "justify-end text-bubble-me-foreground/80" : "text-muted-foreground")}>
             {message.edited_at && <span className="italic">edited</span>}
             <span>{format(new Date(message.created_at), "HH:mm")}</span>
-            {isMe && <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />}
+            {isMe && (
+              message.pending
+                ? <Loader2 className="h-3 w-3 animate-spin opacity-80" aria-label="Sending" />
+                : <CheckCheck className={cn("h-3.5 w-3.5", read ? "text-sky-300" : "opacity-70")} />
+            )}
           </div>
         </div>
 
@@ -246,4 +251,31 @@ export function MessageBubble({
       )}
     </div>
   );
+}
+
+const URL_RE = /((?:https?:\/\/|www\.)[^\s<>()]+[^\s<>().,!?:;'"])/gi;
+
+function renderWithLinks(text: string, isMe: boolean) {
+  const parts = text.split(URL_RE);
+  return parts.map((part, i) => {
+    if (i % 2 === 1) {
+      const href = part.startsWith("http") ? part : `https://${part}`;
+      return (
+        <a
+          key={i}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            "underline underline-offset-2 break-all hover:opacity-80",
+            isMe ? "text-white" : "text-primary",
+          )}
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
 }

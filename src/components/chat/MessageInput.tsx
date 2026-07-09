@@ -13,6 +13,8 @@ export interface ReplyContext {
 interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
   onSendImage?: (file: File) => Promise<void>;
+  onTyping?: () => void;
+  onStopTyping?: () => void;
   editingText?: string | null;
   onEditCancel?: () => void;
   onEditSave?: (text: string) => Promise<void>;
@@ -20,7 +22,7 @@ interface MessageInputProps {
   onReplyCancel?: () => void;
 }
 
-export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
@@ -140,7 +142,11 @@ export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, o
 
           ref={taRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (e.target.value.trim()) onTyping?.(); else onStopTyping?.();
+          }}
+          onBlur={() => onStopTyping?.()}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
           }}
