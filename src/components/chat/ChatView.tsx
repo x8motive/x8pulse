@@ -259,9 +259,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
         </div>
         <div className="min-w-0">
           <div className="truncate font-semibold text-foreground">{other.displayName}</div>
-          <div className={cn("truncate text-xs", status.online ? "text-emerald-500" : "text-muted-foreground")}>
-            {status.online ? "Active now" : status.label}
-          </div>
+          {otherTyping ? (
+            <div className="flex items-center gap-1.5 truncate text-xs text-primary">
+              <span className="typing-dots"><i /><i /><i /></span>
+              <span>typing…</span>
+            </div>
+          ) : (
+            <div className={cn("truncate text-xs", status.online ? "text-emerald-500" : "text-muted-foreground")}>
+              {status.online ? "Active now" : status.label}
+            </div>
+          )}
         </div>
 
       </div>
