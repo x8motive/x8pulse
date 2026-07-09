@@ -31,7 +31,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
+  const lastTypingSentRef = useRef(0);
 
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
@@ -60,8 +64,13 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       arr.push({ user_id: r.user_id, emoji: r.emoji });
       reactsByMsg.set(r.message_id, arr);
     }
-    const merged: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
-    setMessages(merged);
+    const serverMsgs: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
+    setMessages((prev) => {
+      const pending = prev.filter((m) => m.pending && !serverMsgs.some((s) =>
+        s.sender_id === m.sender_id && s.content === m.content && s.image_url === m.image_url,
+      ));
+      return [...serverMsgs, ...pending];
+    });
   };
 
 
@@ -95,11 +104,39 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_members", filter: `conversation_id=eq.${conversationId}` }, () => {
         loadOtherRead();
       })
+      .on("broadcast", { event: "typing" }, (payload) => {
+        const p = payload.payload as { userId: string };
+        if (p.userId === other.id) {
+          setOtherTyping(true);
+          if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = window.setTimeout(() => setOtherTyping(false), 2500);
+        }
+      })
+      .on("broadcast", { event: "stop_typing" }, (payload) => {
+        const p = payload.payload as { userId: string };
+        if (p.userId === other.id) setOtherTyping(false);
+      })
       .subscribe();
+    channelRef.current = channel;
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      supabase.removeChannel(channel);
+      channelRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
+
+  const emitTyping = () => {
+    const now = Date.now();
+    if (now - lastTypingSentRef.current < 1500) return;
+    lastTypingSentRef.current = now;
+    channelRef.current?.send({ type: "broadcast", event: "typing", payload: { userId: currentUserId } });
+  };
+  const emitStopTyping = () => {
+    lastTypingSentRef.current = 0;
+    channelRef.current?.send({ type: "broadcast", event: "stop_typing", payload: { userId: currentUserId } });
+  };
 
   useEffect(() => {
     const el = scrollerRef.current;
