@@ -142,7 +142,11 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
 
           ref={taRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (e.target.value.trim()) onTyping?.(); else onStopTyping?.();
+          }}
+          onBlur={() => onStopTyping?.()}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
           }}
