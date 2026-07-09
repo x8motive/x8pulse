@@ -144,15 +144,36 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   }, [messages]);
 
   const send = async (text: string, replyTo: string | null) => {
+    const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimistic: MessageData = {
+      id: tempId,
+      content: text,
+      image_url: null,
+      sender_id: currentUserId,
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      deleted_for_everyone: false,
+      reply_to: replyTo,
+      reactions: [],
+      pending: true,
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    setReply(null);
+    emitStopTyping();
     const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
       content: text,
       reply_to: replyTo,
     });
-    if (error) toast.error("Failed to send: " + error.message);
-    setReply(null);
+    if (error) {
+      toast.error("Failed to send: " + error.message);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      return;
+    }
+    // Realtime will refresh and dedupe the pending entry
   };
+
 
   const sendImage = async (file: File) => {
     if (!file.type.startsWith("image/")) {
