@@ -13,6 +13,8 @@ export interface ReplyContext {
 interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
   onSendImage?: (file: File) => Promise<void>;
+  onTyping?: () => void;
+  onStopTyping?: () => void;
   editingText?: string | null;
   onEditCancel?: () => void;
   onEditSave?: (text: string) => Promise<void>;
@@ -20,7 +22,7 @@ interface MessageInputProps {
   onReplyCancel?: () => void;
 }
 
-export function MessageInput({ onSend, onSendImage, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
