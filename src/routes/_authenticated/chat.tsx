@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
+import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 
 
 
@@ -41,6 +42,36 @@ function ChatPage() {
 
 
   usePresenceHeartbeat(user?.id);
+
+  const openConversationById = async (conversationId: string) => {
+    if (!user) return;
+    const { data: member } = await supabase
+      .from("conversation_members")
+      .select("user_id")
+      .eq("conversation_id", conversationId)
+      .neq("user_id", user.id)
+      .maybeSingle();
+    if (!member) return;
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url")
+      .eq("id", member.user_id)
+      .maybeSingle();
+    if (!prof) return;
+    setActive({
+      conversationId,
+      otherUserId: prof.id,
+      username: prof.username,
+      displayName: prof.display_name,
+      avatarUrl: prof.avatar_url,
+    });
+  };
+
+  useMessageNotifications(user?.id, {
+    activeConversationId: active?.conversationId ?? null,
+    onOpenConversation: openConversationById,
+  });
+
 
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
   // here, otherwise the initial `user === null` from `useAuth` bounces to /auth
