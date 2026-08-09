@@ -136,7 +136,10 @@ function ProfilePage() {
           </Button>
         </div>
 
+        <NotificationSettings userId={user.id} />
+
         <Button variant="outline" onClick={signOut} className="mt-6 w-full">
+
           <LogOut className="mr-2 h-4 w-4" /> Sign out
         </Button>
       </div>
