@@ -8,6 +8,8 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
+import { notifyNewMessage } from "@/lib/push.functions";
+
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
 
