@@ -90,7 +90,7 @@ export function NotificationSettings({ userId }: { userId: string }) {
   const test = async () => {
     setTesting(true);
     try {
-      const res = await sendTestNotification({ data: {} });
+      const res = await sendTestNotification();
       if (res.reason === "no-subscription") {
         toast.error("No registered device yet — enable notifications first.");
       } else if (res.sent === 0) {
