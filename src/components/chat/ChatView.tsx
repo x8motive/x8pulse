@@ -160,17 +160,22 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     setMessages((prev) => [...prev, optimistic]);
     setReply(null);
     emitStopTyping();
-    const { error } = await supabase.from("messages").insert({
+    const { data: inserted, error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
       content: text,
       reply_to: replyTo,
-    });
+    }).select("id").single();
     if (error) {
       toast.error("Failed to send: " + error.message);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       return;
     }
+    if (inserted?.id) {
+      // Fire-and-forget push to the recipient's registered devices.
+      notifyNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
+    }
+
     // Realtime will refresh and dedupe the pending entry
   };
 
