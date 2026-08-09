@@ -197,14 +197,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
     const url = signed?.signedUrl ?? null;
     if (!url) { toast.error("Could not create URL"); return; }
-    const { error } = await supabase.from("messages").insert({
+    const { data: inserted, error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
       content: null,
       image_url: url,
       reply_to: reply?.id ?? null,
-    });
+    }).select("id").single();
     if (error) toast.error("Failed to send: " + error.message);
+    if (inserted?.id) notifyNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
+
     setReply(null);
   };
 
