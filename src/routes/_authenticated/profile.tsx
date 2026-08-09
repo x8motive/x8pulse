@@ -9,8 +9,6 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Camera, Trash2, LogOut, Loader2 } from "lucide-react";
 import { compressImage, clearAvatarCache } from "@/lib/chat";
 import { toast } from "sonner";
-import { NotificationSettings } from "@/components/chat/NotificationSettings";
-
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
@@ -138,10 +136,7 @@ function ProfilePage() {
           </Button>
         </div>
 
-        <NotificationSettings userId={user.id} />
-
         <Button variant="outline" onClick={signOut} className="mt-6 w-full">
-
           <LogOut className="mr-2 h-4 w-4" /> Sign out
         </Button>
       </div>

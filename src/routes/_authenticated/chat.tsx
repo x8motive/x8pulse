@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile } from "@/hooks/useAuth";
 import { ChatList, type ChatListItem } from "@/components/chat/ChatList";
@@ -71,29 +71,6 @@ function ChatPage() {
     activeConversationId: active?.conversationId ?? null,
     onOpenConversation: openConversationById,
   });
-
-  // Open the conversation a push notification points at (?c=<id>), and respond
-  // to clicks handled by the service worker while a tab is already open.
-  useEffect(() => {
-    if (!user) return;
-    const params = new URLSearchParams(window.location.search);
-    const target = params.get("c");
-    if (target) {
-      openConversationById(target);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    const onSwMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; conversationId?: string } | null;
-      if (data?.type === "open-conversation" && data.conversationId) {
-        openConversationById(data.conversationId);
-      }
-    };
-    navigator.serviceWorker?.addEventListener("message", onSwMessage);
-    return () => navigator.serviceWorker?.removeEventListener("message", onSwMessage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
-
 
 
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect

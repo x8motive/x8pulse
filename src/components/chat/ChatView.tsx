@@ -8,8 +8,6 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
-import { notifyNewMessage } from "@/lib/push.functions";
-
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
 
@@ -162,22 +160,17 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     setMessages((prev) => [...prev, optimistic]);
     setReply(null);
     emitStopTyping();
-    const { data: inserted, error } = await supabase.from("messages").insert({
+    const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
       content: text,
       reply_to: replyTo,
-    }).select("id").single();
+    });
     if (error) {
       toast.error("Failed to send: " + error.message);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       return;
     }
-    if (inserted?.id) {
-      // Fire-and-forget push to the recipient's registered devices.
-      notifyNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
-    }
-
     // Realtime will refresh and dedupe the pending entry
   };
 
@@ -197,16 +190,14 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
     const url = signed?.signedUrl ?? null;
     if (!url) { toast.error("Could not create URL"); return; }
-    const { data: inserted, error } = await supabase.from("messages").insert({
+    const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
       content: null,
       image_url: url,
       reply_to: reply?.id ?? null,
-    }).select("id").single();
+    });
     if (error) toast.error("Failed to send: " + error.message);
-    if (inserted?.id) notifyNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
-
     setReply(null);
   };
 
