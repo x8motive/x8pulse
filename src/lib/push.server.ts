@@ -7,12 +7,14 @@ export interface StoredSubscription {
 }
 
 export interface PushPayload {
+  [key: string]: string | null | undefined;
   title: string;
   body: string;
   url?: string;
   conversationId?: string | null;
   tag?: string;
 }
+
 
 function vapid() {
   const publicKey = process.env["VAPID_PUBLIC_KEY"];
