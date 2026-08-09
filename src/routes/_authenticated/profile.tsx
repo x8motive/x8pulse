@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Camera, Trash2, LogOut, Loader2 } from "lucide-react";
 import { compressImage, clearAvatarCache } from "@/lib/chat";
 import { toast } from "sonner";
+import { NotificationSettings } from "@/components/chat/NotificationSettings";
+
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
