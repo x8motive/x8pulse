@@ -74,6 +74,20 @@ function ChatPage() {
     onOpenConversation: openConversationById,
   });
 
+  const { permission, subscribe } = useWebPush(user?.id);
+  const [pushDismissed, setPushDismissed] = useState(false);
+
+  // Deep link from a push notification click: /chat?c=<conversationId>
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinked.current) return;
+    const cid = new URLSearchParams(window.location.search).get("c");
+    if (!cid) return;
+    deepLinked.current = true;
+    void openConversationById(cid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
 
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
   // here, otherwise the initial `user === null` from `useAuth` bounces to /auth
