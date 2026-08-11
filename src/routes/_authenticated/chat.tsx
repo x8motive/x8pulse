@@ -176,6 +176,18 @@ function ChatPage() {
           </div>
         </div>
 
+        {permission === "default" && !pushDismissed && (
+          <div className="relative z-10 mx-3 mt-3 flex items-center gap-2 rounded-xl border border-[rgba(255,23,68,0.3)] bg-[rgba(255,23,68,0.07)] px-3 py-2 text-xs">
+            <Bell className="h-4 w-4 shrink-0 text-primary" />
+            <span className="flex-1 text-muted-foreground">Get notified of new messages</span>
+            <Button size="sm" className="h-7 px-2 text-xs" onClick={() => void subscribe()}>Enable</Button>
+            <button aria-label="Dismiss" className="text-muted-foreground" onClick={() => setPushDismissed(true)}>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+
         {searchQuery.trim() === "" && (
           <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
             <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
