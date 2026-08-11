@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useProfile } from "@/hooks/useAuth";
 import { ChatList, type ChatListItem } from "@/components/chat/ChatList";
@@ -9,12 +9,14 @@ import { Avatar } from "@/components/chat/Avatar";
 import { AvatarPreview } from "@/components/chat/AvatarPreview";
 import { AuroraBackground } from "@/components/chat/AuroraBackground";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, MessageCircleHeart } from "lucide-react";
+import { LogOut, User as UserIcon, MessageCircleHeart, Bell, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
+import { useWebPush } from "@/hooks/useWebPush";
+
 
 
 
@@ -71,6 +73,20 @@ function ChatPage() {
     activeConversationId: active?.conversationId ?? null,
     onOpenConversation: openConversationById,
   });
+
+  const { permission, subscribe } = useWebPush(user?.id);
+  const [pushDismissed, setPushDismissed] = useState(false);
+
+  // Deep link from a push notification click: /chat?c=<conversationId>
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinked.current) return;
+    const cid = new URLSearchParams(window.location.search).get("c");
+    if (!cid) return;
+    deepLinked.current = true;
+    void openConversationById(cid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
 
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
@@ -159,6 +175,18 @@ function ChatPage() {
             <UserSearch currentUserId={user.id} onSelect={startConversation} onQueryChange={setSearchQuery} />
           </div>
         </div>
+
+        {permission === "default" && !pushDismissed && (
+          <div className="relative z-10 mx-3 mt-3 flex items-center gap-2 rounded-xl border border-[rgba(255,23,68,0.3)] bg-[rgba(255,23,68,0.07)] px-3 py-2 text-xs">
+            <Bell className="h-4 w-4 shrink-0 text-primary" />
+            <span className="flex-1 text-muted-foreground">Get notified of new messages</span>
+            <Button size="sm" className="h-7 px-2 text-xs" onClick={() => void subscribe()}>Enable</Button>
+            <button aria-label="Dismiss" className="text-muted-foreground" onClick={() => setPushDismissed(true)}>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
 
         {searchQuery.trim() === "" && (
           <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
