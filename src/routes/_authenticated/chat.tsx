@@ -128,37 +128,22 @@ function ChatPage() {
   };
 
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
-  const handleSidebarMove = (e: React.MouseEvent<HTMLElement>) => {
-
-    const el = sidebarRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--cursor-x", `${e.clientX - rect.left}px`);
-    el.style.setProperty("--cursor-y", `${e.clientY - rect.top}px`);
-    el.style.setProperty("--cursor-intensity", "0.08");
-  };
-  const handleSidebarLeave = () => {
-    const el = sidebarRef.current;
-    if (el) el.style.setProperty("--cursor-intensity", "0");
-  };
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-[#050505]">
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
-        onMouseMove={handleSidebarMove}
-        onMouseLeave={handleSidebarLeave}
         className={cn(
           "cyber-sidebar relative z-10 flex flex-col w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
           active ? "hidden md:flex" : "flex",
         )}
       >
-        <div className="relative z-10 flex items-center gap-3 border-b border-[rgba(255,30,60,0.12)] px-4 py-3">
+        <div className="neon-edge-b relative z-10 flex items-center gap-3 px-4 py-3">
           <Avatar path={profile?.avatar_url} name={profile?.display_name} size={40} onClick={() => openPreview(profile?.avatar_url ?? null)} />
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold flex items-center gap-1.5">
-              <MessageCircleHeart className="h-4 w-4 text-primary drop-shadow-[0_0_8px_rgba(255,23,68,0.7)]" /> Pulse
+              <MessageCircleHeart className="h-4 w-4 text-primary" /> Pulse
             </div>
             <div className="truncate text-xs text-muted-foreground">@{profile?.username}</div>
           </div>
@@ -170,7 +155,7 @@ function ChatPage() {
           </Button>
         </div>
 
-        <div className="relative z-10 border-b border-[rgba(255,30,60,0.1)] p-3">
+        <div className="relative z-10 p-3">
           <div className="cyber-search">
             <UserSearch currentUserId={user.id} onSelect={startConversation} onQueryChange={setSearchQuery} />
           </div>
