@@ -159,7 +159,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
           )}
         />
 
-        <Button onClick={submit} size="icon" className="h-10 w-10 shrink-0 rounded-full" aria-label="Send">
+        <Button onClick={submit} size="icon" className="neon-send h-10 w-10 shrink-0 rounded-full" aria-label="Send">
           <Send className="h-4 w-4" />
         </Button>
       </div>
