@@ -130,15 +130,16 @@ function ChatPage() {
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-[#050505]">
+    <div className="flex h-full w-full gap-2 overflow-hidden bg-[#050505] p-2 md:gap-3 md:p-3">
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
         className={cn(
-          "cyber-sidebar relative z-10 flex flex-col w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
+          "cyber-sidebar relative z-10 flex flex-col overflow-hidden w-full md:w-[280px] lg:w-[320px] xl:w-[360px] md:shrink-0",
           active ? "hidden md:flex" : "flex",
         )}
       >
+
         <div className="neon-edge-b relative z-10 flex items-center gap-3 px-4 py-3">
           <Avatar path={profile?.avatar_url} name={profile?.display_name} size={40} onClick={() => openPreview(profile?.avatar_url ?? null)} />
           <div className="min-w-0 flex-1">
