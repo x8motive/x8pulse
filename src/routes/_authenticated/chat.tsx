@@ -175,7 +175,7 @@ function ChatPage() {
 
 
         {searchQuery.trim() === "" && (
-          <div className="relative z-10 flex-1 overflow-y-auto scrollbar-thin">
+          <div className="neon-edge-t neon-edge-b relative z-10 mx-2 my-2 flex-1 overflow-y-auto scrollbar-thin">
             <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
           </div>
         )}
@@ -183,8 +183,9 @@ function ChatPage() {
       </aside>
 
       {/* Chat pane */}
-      <main className={cn("relative flex-1 min-w-0", active ? "flex" : "hidden md:flex")}>
+      <main className={cn("neon-frame relative flex-1 min-w-0 overflow-hidden", active ? "flex" : "hidden md:flex")}>
         <AuroraBackground />
+
         <div className="relative z-10 flex flex-1 min-w-0">
           {active ? (
             <ChatView
