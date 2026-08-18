@@ -159,7 +159,7 @@
 }
 
 /* Chat pane keeps its own background visible inside the ring */
-.neon-frame { --inner-bg: rgba(5, 5, 5, 0.92); }
+.neon-frame { --inner-bg: transparent; }
 
 /* Sidebar: deep black, matching chamfered treatment */
 .cyber-sidebar {
