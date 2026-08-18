@@ -153,8 +153,8 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
           rows={1}
           placeholder="Type a message…"
           className={cn(
-            "max-h-[180px] flex-1 resize-none rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
-            "outline-none focus-visible:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring",
+            "cyber-input max-h-[180px] flex-1 resize-none rounded-2xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
+            "outline-none",
             "scrollbar-thin",
           )}
         />
