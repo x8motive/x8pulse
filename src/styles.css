@@ -123,9 +123,17 @@
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 5;
   pointer-events: none;
-  clip-path: inherit;
+  clip-path: polygon(
+    var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer),
+    100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%,
+    var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer),
+    var(--ring) var(--chamfer), var(--ring) calc(100% - var(--chamfer)),
+    var(--chamfer) calc(100% - var(--ring)), calc(100% - var(--chamfer)) calc(100% - var(--ring)),
+    calc(100% - var(--ring)) calc(100% - var(--chamfer)), calc(100% - var(--ring)) var(--chamfer),
+    calc(100% - var(--chamfer)) var(--ring), var(--chamfer) var(--ring), var(--chamfer) 0
+  );
   background: repeating-conic-gradient(
     from var(--seg-spin) at 50% 50%,
     rgba(255, 23, 68, 0.18) 0deg 7deg,
