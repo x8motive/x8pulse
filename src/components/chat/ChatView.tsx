@@ -251,7 +251,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   return (
     <div className="flex h-full w-full min-w-0 flex-1 flex-col bg-transparent">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-[rgba(255,30,60,0.4)] bg-black/70 px-3 py-2.5 shadow-[0_10px_40px_-18px_rgba(255,23,68,0.85)] sm:px-4">
+      <div className="neon-edge-b relative z-10 flex items-center gap-3 bg-black/70 px-3 py-2.5 sm:px-4">
         {onBack && (
           <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10 md:hidden" aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
