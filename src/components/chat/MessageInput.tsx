@@ -76,7 +76,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
   };
 
   return (
-    <div className="border-t border-[rgba(255,30,60,0.4)] bg-black/70 px-2 py-2 shadow-[0_-10px_40px_-18px_rgba(255,23,68,0.85)] sm:px-4 sm:py-3">
+    <div className="neon-edge-t relative z-10 bg-black/70 px-2 py-2 sm:px-4 sm:py-3">
       {replyTo && (
         <div className="mb-2 flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
           <Reply className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
