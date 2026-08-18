@@ -143,10 +143,11 @@ function ChatPage() {
         <div className="neon-edge-b relative z-10 flex items-center gap-3 px-4 py-3">
           <Avatar path={profile?.avatar_url} name={profile?.display_name} size={40} onClick={() => openPreview(profile?.avatar_url ?? null)} />
           <div className="min-w-0 flex-1">
-            <div className="wordmark truncate text-lg flex items-center gap-1.5">
-              <MessageCircleHeart className="h-4 w-4 text-primary not-italic" /> Pulse
+            <div className="truncate text-lg flex items-center gap-1.5">
+              <span className="wordmark">Pulse</span>
+              <MessageCircleHeart className="h-4 w-4 text-primary" />
             </div>
-            <div className="wordmark-sub truncate text-[11px] text-muted-foreground">@{profile?.username}</div>
+            <div className="wordmark-sub truncate text-[11px]">@{profile?.username}</div>
           </div>
           <Button size="icon" variant="ghost" onClick={() => navigate({ to: "/profile" })} aria-label="Profile">
             <UserIcon className="h-4 w-4" />
