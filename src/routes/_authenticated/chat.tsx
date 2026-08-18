@@ -146,7 +146,7 @@ function ChatPage() {
             <div className="wordmark truncate text-lg flex items-center gap-1.5">
               <MessageCircleHeart className="h-4 w-4 text-primary not-italic" /> Pulse
             </div>
-            <div className="wordmark-sub truncate text-[11px] text-muted-foreground">@{profile?.username}</div>
+            <div className="wordmark-sub truncate text-[11px]">@{profile?.username}</div>
           </div>
           <Button size="icon" variant="ghost" onClick={() => navigate({ to: "/profile" })} aria-label="Profile">
             <UserIcon className="h-4 w-4" />
