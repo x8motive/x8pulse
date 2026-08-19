@@ -26,7 +26,6 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
-  const [sweeping, setSweeping] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -67,9 +66,6 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
   const submit = async () => {
     const value = text.trim();
     if (!value) return;
-    setSweeping(false);
-    requestAnimationFrame(() => setSweeping(true));
-    window.setTimeout(() => setSweeping(false), 900);
     if (editingText !== null && editingText !== undefined && onEditSave) {
       await onEditSave(value);
     } else {
@@ -80,8 +76,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
   };
 
   return (
-    <div className={cn("neon-edge-t composer-sweep relative z-10 bg-black/70 px-2 py-2 sm:px-4 sm:py-3", sweeping && "is-sweeping")}>
-
+    <div className="neon-edge-t relative z-10 bg-black/70 px-2 py-2 sm:px-4 sm:py-3">
       {replyTo && (
         <div className="mb-2 flex items-start gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
           <Reply className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
