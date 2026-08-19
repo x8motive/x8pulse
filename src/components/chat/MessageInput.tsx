@@ -26,6 +26,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
