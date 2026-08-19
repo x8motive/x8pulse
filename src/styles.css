@@ -202,7 +202,12 @@
     rgba(255, 23, 68, 0.12) 68px 92px,
     rgba(0, 0, 0, 0) 92px 128px
   );
-  filter: drop-shadow(0 0 4px rgba(255, 23, 68, 0.95)) drop-shadow(0 0 10px rgba(255, 23, 68, 0.45));
+  filter:
+    drop-shadow(0 0 10px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 20px rgba(255, 23, 68, 0.7))
+    drop-shadow(0 0 30px rgba(255, 23, 68, 0.45))
+    drop-shadow(0 0 40px rgba(255, 23, 68, 0.3));
+
 }
 .neon-edge-b::before { bottom: 0; }
 .neon-edge-t::before { top: 0; }
