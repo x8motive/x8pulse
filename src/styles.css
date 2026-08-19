@@ -162,11 +162,23 @@
     rgba(255, 23, 68, 0.22) 360deg
   );
   filter:
-    drop-shadow(0 0 10px rgba(255, 23, 68, 0.95))
-    drop-shadow(0 0 20px rgba(255, 23, 68, 0.75))
-    drop-shadow(0 0 30px rgba(255, 23, 68, 0.5))
-    drop-shadow(0 0 40px rgba(255, 23, 68, 0.35));
+    drop-shadow(0 0 20px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 50px rgba(255, 23, 68, 0.7))
+    drop-shadow(0 0 80px rgba(255, 23, 68, 0.45));
+  /* keep the glow on its own compositing layer so scrolling doesn't re-blur it */
+  transform: translateZ(0);
+  will-change: filter;
 }
+/* Chat cards repeat many times — filters there are the main scroll cost.
+   Use a cheap composited glow instead of per-card drop-shadow blurs. */
+.chat-card::before {
+  filter: none;
+  will-change: auto;
+}
+.chat-card {
+  box-shadow: 0 0 14px -6px rgba(255, 23, 68, 0.85);
+}
+
 .chamfer::after,
 .chat-card::after,
 .neon-frame::after,
