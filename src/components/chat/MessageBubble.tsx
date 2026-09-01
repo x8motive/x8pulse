@@ -41,7 +41,7 @@ interface MessageBubbleProps {
 }
 
 
-export function MessageBubble({
+function MessageBubbleBase({
   message, isMe, read, replyPreview, currentUserId,
   onReact, onUnreact, onReply, onEdit, onDelete, onOpenImage,
 }: MessageBubbleProps) {
