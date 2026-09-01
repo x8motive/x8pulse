@@ -48,19 +48,22 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
     const otherByConv = new Map((others ?? []).map((o) => [o.conversation_id, o.user_id]));
 
-    // Unread counts
-    const { data: msgs } = await supabase
-      .from("messages")
-      .select("conversation_id, created_at, sender_id")
-      .in("conversation_id", convIds);
-    const unreadMap = new Map<string, number>();
-    for (const m of msgs ?? []) {
-      if (m.sender_id === currentUserId) continue;
-      const lr = lastReadMap.get(m.conversation_id);
-      if (!lr || new Date(m.created_at) > new Date(lr)) {
-        unreadMap.set(m.conversation_id, (unreadMap.get(m.conversation_id) ?? 0) + 1);
-      }
-    }
+    // Unread counts computed server-side (head-only COUNT), never by pulling
+    // every message row down to the client.
+    const unreadEntries = await Promise.all(
+      convIds.map(async (cid) => {
+        const lr = lastReadMap.get(cid);
+        let q = supabase
+          .from("messages")
+          .select("id", { count: "exact", head: true })
+          .eq("conversation_id", cid)
+          .neq("sender_id", currentUserId);
+        if (lr) q = q.gt("created_at", lr);
+        const { count } = await q;
+        return [cid, count ?? 0] as const;
+      }),
+    );
+    const unreadMap = new Map<string, number>(unreadEntries);
 
     const list: ChatListItem[] = (convs ?? [])
       .map((c) => {
@@ -87,15 +90,24 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
 
   useEffect(() => {
     load();
+    // Coalesce bursts of realtime events into a single refresh.
+    let timer: number | null = null;
+    const schedule = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void load(); }, 500);
+    };
     const channel = supabase
       .channel(`chatlist-${currentUserId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members" }, () => load())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversations" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members", filter: `user_id=eq.${currentUserId}` }, schedule)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
+
 
   const otherIds = useMemo(() => items.map((i) => i.otherUserId), [items]);
   const presence = usePresenceMap(otherIds);

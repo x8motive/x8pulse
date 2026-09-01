@@ -161,13 +161,14 @@
     rgba(255, 23, 68, 0.18) 342deg,
     rgba(255, 23, 68, 0.22) 360deg
   );
+  /* Two blur passes instead of three: the 80px pass cost a full-viewport
+     re-blur on every repaint for barely-visible extra bloom. */
   filter:
-    drop-shadow(0 0 20px rgba(255, 23, 68, 0.95))
-    drop-shadow(0 0 50px rgba(255, 23, 68, 0.7))
-    drop-shadow(0 0 80px rgba(255, 23, 68, 0.45));
+    drop-shadow(0 0 18px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 45px rgba(255, 23, 68, 0.6));
   /* keep the glow on its own compositing layer so scrolling doesn't re-blur it */
   transform: translateZ(0);
-  will-change: filter;
+  contain: paint;
 }
 /* Chat cards repeat many times — filters there are the main scroll cost.
    Use a cheap composited glow instead of per-card drop-shadow blurs. */

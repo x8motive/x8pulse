@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ interface MessageBubbleProps {
 }
 
 
-export function MessageBubble({
+function MessageBubbleBase({
   message, isMe, read, replyPreview, currentUserId,
   onReact, onUnreact, onReply, onEdit, onDelete, onOpenImage,
 }: MessageBubbleProps) {
@@ -252,6 +252,20 @@ export function MessageBubble({
     </div>
   );
 }
+
+/**
+ * Memoized: the message list re-renders on every realtime event, so bubbles
+ * only repaint when their own data (or read/reply preview) actually changes.
+ * Handlers are intentionally excluded — they close over the same message.
+ */
+export const MessageBubble = memo(MessageBubbleBase, (a, b) =>
+  a.message === b.message &&
+  a.isMe === b.isMe &&
+  a.read === b.read &&
+  a.currentUserId === b.currentUserId &&
+  a.replyPreview?.senderName === b.replyPreview?.senderName &&
+  a.replyPreview?.preview === b.replyPreview?.preview,
+);
 
 const URL_RE = /((?:https?:\/\/|www\.)[^\s<>()]+[^\s<>().,!?:;'"])/gi;
 
