@@ -253,6 +253,20 @@ function MessageBubbleBase({
   );
 }
 
+/**
+ * Memoized: the message list re-renders on every realtime event, so bubbles
+ * only repaint when their own data (or read/reply preview) actually changes.
+ * Handlers are intentionally excluded — they close over the same message.
+ */
+export const MessageBubble = memo(MessageBubbleBase, (a, b) =>
+  a.message === b.message &&
+  a.isMe === b.isMe &&
+  a.read === b.read &&
+  a.currentUserId === b.currentUserId &&
+  a.replyPreview?.senderName === b.replyPreview?.senderName &&
+  a.replyPreview?.preview === b.replyPreview?.preview,
+);
+
 const URL_RE = /((?:https?:\/\/|www\.)[^\s<>()]+[^\s<>().,!?:;'"])/gi;
 
 function renderWithLinks(text: string, isMe: boolean) {
