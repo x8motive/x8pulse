@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
