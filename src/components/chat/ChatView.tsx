@@ -50,23 +50,39 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     return map;
   }, [messages]);
 
+  const MESSAGE_PAGE = 50;
+
+  type MessageRow = Omit<MessageData, "reactions" | "pending"> & { conversation_id?: string };
+
+  const withReactions = async (rows: MessageRow[]): Promise<MessageData[]> => {
+    const ids = rows.map((m) => m.id);
+    if (ids.length === 0) return [];
+    const { data: reacts } = await supabase
+      .from("message_reactions")
+      .select("message_id, user_id, emoji")
+      .in("message_id", ids);
+    const byMsg = new Map<string, { user_id: string; emoji: string }[]>();
+    for (const r of reacts ?? []) {
+      const arr = byMsg.get(r.message_id) ?? [];
+      arr.push({ user_id: r.user_id, emoji: r.emoji });
+      byMsg.set(r.message_id, arr);
+    }
+    return rows.map((m) => ({ ...m, reactions: byMsg.get(m.id) ?? [] }));
+  };
+
+  const MSG_COLS = "id, content, image_url, sender_id, created_at, edited_at, deleted_for_everyone, reply_to";
+
+  /** Initial (or reconnect) load: newest page only. */
   const loadMessages = async () => {
     const { data: msgs } = await supabase
       .from("messages")
-      .select("id, content, image_url, sender_id, created_at, edited_at, deleted_for_everyone, reply_to")
+      .select(MSG_COLS)
       .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true });
-    const ids = (msgs ?? []).map((m) => m.id);
-    const { data: reacts } = ids.length
-      ? await supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", ids)
-      : { data: [] as { message_id: string; user_id: string; emoji: string }[] };
-    const reactsByMsg = new Map<string, { user_id: string; emoji: string }[]>();
-    for (const r of reacts ?? []) {
-      const arr = reactsByMsg.get(r.message_id) ?? [];
-      arr.push({ user_id: r.user_id, emoji: r.emoji });
-      reactsByMsg.set(r.message_id, arr);
-    }
-    const serverMsgs: MessageData[] = (msgs ?? []).map((m) => ({ ...m, reactions: reactsByMsg.get(m.id) ?? [] }));
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_PAGE);
+    const rows = ((msgs ?? []) as MessageRow[]).slice().reverse();
+    setHasMore(rows.length === MESSAGE_PAGE);
+    const serverMsgs = await withReactions(rows);
     setMessages((prev) => {
       const pending = prev.filter((m) => m.pending && !serverMsgs.some((s) =>
         s.sender_id === m.sender_id && s.content === m.content && s.image_url === m.image_url,
@@ -75,6 +91,26 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     });
   };
 
+  const loadOlder = async () => {
+    const oldest = messages.find((m) => !m.pending);
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    const el = scrollerRef.current;
+    const prevHeight = el?.scrollHeight ?? 0;
+    const { data: msgs } = await supabase
+      .from("messages")
+      .select(MSG_COLS)
+      .eq("conversation_id", conversationId)
+      .lt("created_at", oldest.created_at)
+      .order("created_at", { ascending: false })
+      .limit(MESSAGE_PAGE);
+    const rows = ((msgs ?? []) as MessageRow[]).slice().reverse();
+    setHasMore(rows.length === MESSAGE_PAGE);
+    const older = await withReactions(rows);
+    keepScrollRef.current = prevHeight;
+    setMessages((prev) => [...older, ...prev]);
+    setLoadingOlder(false);
+  };
 
   const loadOtherRead = async () => {
     const { data } = await supabase
@@ -86,8 +122,14 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     if (data) setOtherLastRead(data.last_read_at);
   };
 
-  const markRead = async () => {
-    try { await markConversationRead({ data: { conversationId } }); } catch { /* noop */ }
+  /** Debounced + visibility-gated so incoming bursts don't write once per message. */
+  const markReadTimerRef = useRef<number | null>(null);
+  const markRead = () => {
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    if (markReadTimerRef.current) window.clearTimeout(markReadTimerRef.current);
+    markReadTimerRef.current = window.setTimeout(() => {
+      void markConversationRead({ data: { conversationId } }).catch(() => {});
+    }, 1200);
   };
 
   useEffect(() => {
@@ -95,13 +137,58 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     loadOtherRead();
     markRead();
 
+    const upsertMessage = (row: MessageRow) => {
+      setMessages((prev) => {
+        const idx = prev.findIndex((m) => m.id === row.id);
+        if (idx >= 0) {
+          const next = prev.slice();
+          next[idx] = { ...next[idx]!, ...row, pending: false };
+          return next;
+        }
+        // Replace the matching optimistic entry, if any.
+        const pendingIdx = prev.findIndex(
+          (m) => m.pending && m.sender_id === row.sender_id && m.content === row.content && m.image_url === row.image_url,
+        );
+        const entry: MessageData = { ...row, reactions: [] };
+        if (pendingIdx >= 0) {
+          const next = prev.slice();
+          next[pendingIdx] = entry;
+          return next;
+        }
+        return [...prev, entry];
+      });
+    };
+
     const channel = supabase
       .channel(`conv-${conversationId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, () => {
-        loadMessages().then(markRead);
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, (payload) => {
+        upsertMessage(payload.new as MessageRow);
+        markRead();
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => {
-        loadMessages();
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` }, (payload) => {
+        upsertMessage(payload.new as MessageRow);
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload) => {
+        const old = payload.old as { id?: string };
+        if (!old?.id) return;
+        setMessages((prev) => prev.filter((m) => m.id !== old.id));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, (payload) => {
+        const row = (payload.new ?? payload.old) as { message_id?: string; user_id?: string; emoji?: string };
+        if (!row?.message_id || !row.user_id) return;
+        setMessages((prev) => {
+          const idx = prev.findIndex((m) => m.id === row.message_id);
+          if (idx < 0) return prev; // reaction for a message we don't hold — ignore
+          const msg = prev[idx]!;
+          const others = msg.reactions.filter((r) => r.user_id !== row.user_id);
+          const nextReactions =
+            payload.eventType === "DELETE" || !row.emoji
+              ? others
+              : [...others, { user_id: row.user_id, emoji: row.emoji }];
+          const next = prev.slice();
+          next[idx] = { ...msg, reactions: nextReactions };
+          return next;
+        });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "conversation_members", filter: `conversation_id=eq.${conversationId}` }, () => {
         loadOtherRead();
@@ -123,6 +210,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
 
     return () => {
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
+      if (markReadTimerRef.current) window.clearTimeout(markReadTimerRef.current);
       supabase.removeChannel(channel);
       channelRef.current = null;
     };
@@ -142,7 +230,14 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
 
   useEffect(() => {
     const el = scrollerRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    if (keepScrollRef.current !== null) {
+      // Preserve position after prepending older history.
+      el.scrollTop = el.scrollHeight - keepScrollRef.current;
+      keepScrollRef.current = null;
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   const send = async (text: string, replyTo: string | null) => {
