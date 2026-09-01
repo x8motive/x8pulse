@@ -382,6 +382,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       {/* Messages */}
       <div ref={scrollerRef} className="flex-1 overflow-y-auto bg-transparent px-2 py-4 scrollbar-thin sm:px-6">
         <div className="flex w-full flex-col gap-2">
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => void loadOlder()}
+              disabled={loadingOlder}
+              className="mx-auto mb-2 rounded-full border border-white/10 bg-black/40 px-4 py-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-60"
+            >
+              {loadingOlder ? "Loading…" : "Load earlier messages"}
+            </button>
+          )}
           {grouped.map((g) => (
             <div key={g.label} className="flex flex-col gap-2">
               <div className="my-2 self-center rounded-full bg-black/40 px-3 py-0.5 text-[11px] text-muted-foreground border border-white/10">{g.label}</div>
