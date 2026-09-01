@@ -313,21 +313,23 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
     setEditing(null);
   };
 
-  const deleteMessage = async (id: string) => {
+  const deleteMessage = useCallback(async (id: string) => {
     const { error } = await supabase.from("messages").update({ content: "", deleted_for_everyone: true }).eq("id", id);
     if (error) toast.error("Delete failed");
-  };
+  }, []);
 
-  const react = async (msgId: string, emoji: string) => {
+  const react = useCallback(async (msgId: string, emoji: string) => {
     const { error } = await supabase.from("message_reactions").upsert(
       { message_id: msgId, user_id: currentUserId, emoji },
       { onConflict: "message_id,user_id" },
     );
     if (error) toast.error("Reaction failed");
-  };
-  const unreact = async (msgId: string) => {
+  }, [currentUserId]);
+  const unreact = useCallback(async (msgId: string) => {
     await supabase.from("message_reactions").delete().eq("message_id", msgId).eq("user_id", currentUserId);
-  };
+  }, [currentUserId]);
+
+  const openImage = useCallback((url: string) => { setPhotoUrl(url); setPhotoOpen(true); }, []);
 
   // Group by date
   const grouped = useMemo(() => {
