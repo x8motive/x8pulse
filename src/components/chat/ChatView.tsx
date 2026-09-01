@@ -34,10 +34,13 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef(0);
+  const keepScrollRef = useRef<number | null>(null);
 
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
