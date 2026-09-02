@@ -1,4 +1,4 @@
-import chatBg from "@/assets/chat-bg-neon.png.asset.json";
+import chatBg from "@/assets/chat-bg-neon.webp";
 
 /**
  * Chat-area backdrop: red/black neon network artwork behind the conversation
