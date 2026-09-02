@@ -177,8 +177,17 @@
   will-change: auto;
 }
 .chat-card {
+  box-shadow: none;
+}
+/* Only the opened chat shows the neon frame */
+.chat-card:not(.is-active)::before,
+.chat-card:not(.is-active)::after {
+  display: none;
+}
+.chat-card.is-active {
   box-shadow: 0 0 14px -6px rgba(255, 23, 68, 0.85);
 }
+
 
 .chamfer::after,
 .chat-card::after,
