@@ -176,7 +176,7 @@ function ChatPage() {
 
 
         {searchQuery.trim() === "" && (
-          <div className="neon-edge-t neon-edge-b relative z-10 mx-2 my-2 flex-1 overflow-y-auto scrollbar-thin">
+          <div className="relative z-10 mx-2 my-2 flex-1 overflow-y-auto scrollbar-thin">
             <ChatList currentUserId={user.id} activeConversationId={active?.conversationId ?? null} onSelect={selectExisting} />
           </div>
         )}
