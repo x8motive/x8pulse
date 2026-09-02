@@ -184,11 +184,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
           const idx = prev.findIndex((m) => m.id === row.message_id);
           if (idx < 0) return prev; // reaction for a message we don't hold — ignore
           const msg = prev[idx]!;
-          const others = msg.reactions.filter((r) => r.user_id !== row.user_id);
+          const others = msg.reactions.filter((r) => r.user_id !== reactorId);
           const nextReactions =
             payload.eventType === "DELETE" || !row.emoji
               ? others
-              : [...others, { user_id: row.user_id, emoji: row.emoji }];
+              : [...others, { user_id: reactorId, emoji: row.emoji }];
           const next = prev.slice();
           next[idx] = { ...msg, reactions: nextReactions };
           return next;
