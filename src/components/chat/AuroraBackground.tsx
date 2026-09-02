@@ -11,7 +11,7 @@ export function AuroraBackground() {
 
       <div
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${chatBg.url})` }}
+        style={{ backgroundImage: `url(${chatBg})` }}
       />
 
       {/* Readability overlay */}
