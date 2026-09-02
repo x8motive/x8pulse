@@ -179,15 +179,16 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, (payload) => {
         const row = (payload.new ?? payload.old) as { message_id?: string; user_id?: string; emoji?: string };
         if (!row?.message_id || !row.user_id) return;
+        const reactorId = row.user_id;
         setMessages((prev) => {
           const idx = prev.findIndex((m) => m.id === row.message_id);
           if (idx < 0) return prev; // reaction for a message we don't hold — ignore
           const msg = prev[idx]!;
-          const others = msg.reactions.filter((r) => r.user_id !== row.user_id);
+          const others = msg.reactions.filter((r) => r.user_id !== reactorId);
           const nextReactions =
             payload.eventType === "DELETE" || !row.emoji
               ? others
-              : [...others, { user_id: row.user_id, emoji: row.emoji }];
+              : [...others, { user_id: reactorId, emoji: row.emoji }];
           const next = prev.slice();
           next[idx] = { ...msg, reactions: nextReactions };
           return next;

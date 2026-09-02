@@ -1,4 +1,4 @@
-import chatBg from "@/assets/chat-bg-neon.png.asset.json";
+import chatBg from "@/assets/chat-bg-neon.webp";
 
 /**
  * Chat-area backdrop: red/black neon network artwork behind the conversation
@@ -11,7 +11,7 @@ export function AuroraBackground() {
 
       <div
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${chatBg.url})` }}
+        style={{ backgroundImage: `url(${chatBg})` }}
       />
 
       {/* Readability overlay */}
