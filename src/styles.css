@@ -217,13 +217,13 @@
   pointer-events: none;
   background: repeating-linear-gradient(
     90deg,
-    rgba(255, 23, 68, 0.12) 0 30px,
-    rgba(255, 60, 90, 0.9) 30px 46px,
-    rgba(255, 235, 240, 1) 46px 56px,
-    rgba(255, 60, 90, 0.9) 56px 72px,
-    rgba(255, 23, 68, 0.12) 72px 100px,
-    rgba(0, 0, 0, 0) 100px 140px
+    rgba(255, 23, 68, 0.22) 0 90px,
+    rgba(255, 70, 100, 0.95) 90px 108px,
+    rgba(255, 235, 240, 1) 108px 118px,
+    rgba(255, 70, 100, 0.95) 118px 136px,
+    rgba(255, 23, 68, 0.22) 136px 220px
   );
+
   /* Two blur passes only — the third 80px pass repainted the full width
      on every scroll for almost no visible gain. */
   filter:
