@@ -47,9 +47,12 @@ function MessageBubbleBase({
 }: MessageBubbleProps) {
 
   const [reactOpen, setReactOpen] = useState(false);
+  const [reactArmed, setReactArmed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuArmed, setMenuArmed] = useState(false);
   const longPressTimer = useRef<number | null>(null);
   const longPressFired = useRef(false);
+
 
   const myReaction = message.reactions.find((r) => r.user_id === currentUserId)?.emoji;
 
@@ -74,13 +77,16 @@ function MessageBubbleBase({
   };
 
 
+  const openMenu = () => { setMenuArmed(true); setMenuOpen(true); };
+
   const startLongPress = () => {
     longPressFired.current = false;
     longPressTimer.current = window.setTimeout(() => {
       longPressFired.current = true;
-      setMenuOpen(true);
+      openMenu();
     }, 450);
   };
+
   const cancelLongPress = () => {
     if (longPressTimer.current) {
       window.clearTimeout(longPressTimer.current);
@@ -103,7 +109,7 @@ function MessageBubbleBase({
     <div className={cn("group flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
       <div className={cn("flex max-w-[85%] flex-col sm:max-w-[70%]", isMe ? "items-end" : "items-start")}>
         <div
-          onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}
+          onContextMenu={(e) => { e.preventDefault(); openMenu(); }}
           onTouchStart={startLongPress}
           onTouchEnd={cancelLongPress}
           onTouchMove={cancelLongPress}
@@ -161,45 +167,53 @@ function MessageBubbleBase({
           "mt-1 flex items-center gap-1 opacity-60 transition-opacity md:opacity-0 md:group-hover:opacity-100",
           isMe ? "flex-row-reverse" : "flex-row",
         )}>
-          {/* 3-dots menu (also opens on long-press / right-click) */}
-          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-            <PopoverTrigger asChild>
-              <button className={iconBtn} aria-label="More">
-                <MoreVertical className="h-3.5 w-3.5" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="center"
-              side="top"
-              sideOffset={6}
-              collisionPadding={12}
-              data-msg-menu={isMe ? "me" : "them"}
-              className="w-56 rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-xl"
-            >
-              <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
-                {format(new Date(message.created_at), "hh:mm a")}
-              </div>
-              <div className="my-1 h-px bg-border/60" />
-              <div className="flex flex-col">
-                {menuItems.filter((i) => i.show).map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.label}
-                      onClick={() => { item.onClick(); setMenuOpen(false); }}
-                      className={cn(
-                        "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-accent",
-                        "danger" in item && item.danger && "text-destructive hover:bg-destructive/10",
-                      )}
-                    >
-                      <span className="font-medium">{item.label}</span>
-                      <Icon className="h-4 w-4 opacity-90" />
-                    </button>
-                  );
-                })}
-              </div>
-            </PopoverContent>
-          </Popover>
+          {/* 3-dots menu (also opens on long-press / right-click).
+              Popover trees are mounted lazily — with 50+ messages on screen,
+              always-mounted Radix roots dominate render cost. */}
+          {menuArmed ? (
+            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+              <PopoverTrigger asChild>
+                <button className={iconBtn} aria-label="More">
+                  <MoreVertical className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="center"
+                side="top"
+                sideOffset={6}
+                collisionPadding={12}
+                data-msg-menu={isMe ? "me" : "them"}
+                className="w-56 rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-xl"
+              >
+                <div className="px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+                  {format(new Date(message.created_at), "hh:mm a")}
+                </div>
+                <div className="my-1 h-px bg-border/60" />
+                <div className="flex flex-col">
+                  {menuItems.filter((i) => i.show).map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.label}
+                        onClick={() => { item.onClick(); setMenuOpen(false); }}
+                        className={cn(
+                          "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-accent",
+                          "danger" in item && item.danger && "text-destructive hover:bg-destructive/10",
+                        )}
+                      >
+                        <span className="font-medium">{item.label}</span>
+                        <Icon className="h-4 w-4 opacity-90" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <button className={iconBtn} aria-label="More" onClick={openMenu}>
+              <MoreVertical className="h-3.5 w-3.5" />
+            </button>
+          )}
 
           {/* Reply */}
           <button className={iconBtn} onClick={onReply} aria-label="Reply">
@@ -207,29 +221,40 @@ function MessageBubbleBase({
           </button>
 
           {/* Reaction picker */}
-          <Popover open={reactOpen} onOpenChange={setReactOpen}>
-            <PopoverTrigger asChild>
-              <button className={iconBtn} aria-label="React">
-                <Smile className="h-3.5 w-3.5" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"} side="top">
-              <div className="flex gap-0.5">
-                {REACTION_EMOJIS.map((e) => (
-                  <button
-                    key={e}
-                    onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
-                    className={cn(
-                      "grid h-8 w-8 place-items-center rounded-full text-lg hover:bg-accent",
-                      myReaction === e && "bg-accent",
-                    )}
-                  >
-                    {e}
-                  </button>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
+          {reactArmed ? (
+            <Popover open={reactOpen} onOpenChange={setReactOpen}>
+              <PopoverTrigger asChild>
+                <button className={iconBtn} aria-label="React">
+                  <Smile className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"} side="top">
+                <div className="flex gap-0.5">
+                  {REACTION_EMOJIS.map((e) => (
+                    <button
+                      key={e}
+                      onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
+                      className={cn(
+                        "grid h-8 w-8 place-items-center rounded-full text-lg hover:bg-accent",
+                        myReaction === e && "bg-accent",
+                      )}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <button
+              className={iconBtn}
+              aria-label="React"
+              onClick={() => { setReactArmed(true); setReactOpen(true); }}
+            >
+              <Smile className="h-3.5 w-3.5" />
+            </button>
+          )}
+
         </div>
       </div>
 
