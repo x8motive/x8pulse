@@ -109,7 +109,7 @@ function MessageBubbleBase({
     <div className={cn("group flex flex-col gap-1", isMe ? "items-end" : "items-start")}>
       <div className={cn("flex max-w-[85%] flex-col sm:max-w-[70%]", isMe ? "items-end" : "items-start")}>
         <div
-          onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}
+          onContextMenu={(e) => { e.preventDefault(); openMenu(); }}
           onTouchStart={startLongPress}
           onTouchEnd={cancelLongPress}
           onTouchMove={cancelLongPress}
