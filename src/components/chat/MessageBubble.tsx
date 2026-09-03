@@ -47,9 +47,12 @@ function MessageBubbleBase({
 }: MessageBubbleProps) {
 
   const [reactOpen, setReactOpen] = useState(false);
+  const [reactArmed, setReactArmed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuArmed, setMenuArmed] = useState(false);
   const longPressTimer = useRef<number | null>(null);
   const longPressFired = useRef(false);
+
 
   const myReaction = message.reactions.find((r) => r.user_id === currentUserId)?.emoji;
 
