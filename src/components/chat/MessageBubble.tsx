@@ -77,13 +77,16 @@ function MessageBubbleBase({
   };
 
 
+  const openMenu = () => { setMenuArmed(true); setMenuOpen(true); };
+
   const startLongPress = () => {
     longPressFired.current = false;
     longPressTimer.current = window.setTimeout(() => {
       longPressFired.current = true;
-      setMenuOpen(true);
+      openMenu();
     }, 450);
   };
+
   const cancelLongPress = () => {
     if (longPressTimer.current) {
       window.clearTimeout(longPressTimer.current);
