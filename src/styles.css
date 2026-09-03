@@ -161,11 +161,11 @@
     rgba(255, 23, 68, 0.18) 342deg,
     rgba(255, 23, 68, 0.22) 360deg
   );
-  /* Two blur passes instead of three: the 80px pass cost a full-viewport
-     re-blur on every repaint for barely-visible extra bloom. */
   filter:
-    drop-shadow(0 0 18px rgba(255, 23, 68, 0.95))
-    drop-shadow(0 0 45px rgba(255, 23, 68, 0.6));
+    drop-shadow(0 0 6px rgba(255, 23, 68, 1))
+    drop-shadow(0 0 20px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 50px rgba(255, 23, 68, 0.75))
+    drop-shadow(0 0 80px rgba(255, 23, 68, 0.5));
   /* keep the glow on its own compositing layer so scrolling doesn't re-blur it */
   transform: translateZ(0);
   contain: paint;
@@ -198,7 +198,7 @@
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  box-shadow: inset 0 0 30px -8px rgba(255, 23, 68, 0.6);
+  box-shadow: inset 0 0 45px -6px rgba(255, 23, 68, 0.85);
   clip-path: inherit;
 }
 
@@ -224,11 +224,11 @@
     rgba(255, 23, 68, 0.22) 136px 220px
   );
 
-  /* Two blur passes only — the third 80px pass repainted the full width
-     on every scroll for almost no visible gain. */
   filter:
-    drop-shadow(0 0 18px rgba(255, 23, 68, 0.95))
-    drop-shadow(0 0 45px rgba(255, 23, 68, 0.6));
+    drop-shadow(0 0 6px rgba(255, 23, 68, 1))
+    drop-shadow(0 0 20px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 50px rgba(255, 23, 68, 0.75))
+    drop-shadow(0 0 80px rgba(255, 23, 68, 0.5));
   transform: translateZ(0);
   contain: paint;
 }
