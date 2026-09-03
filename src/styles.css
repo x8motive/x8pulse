@@ -184,9 +184,19 @@
 .chat-card:not(.is-active)::after {
   display: none;
 }
+/* Inactive chats: thin rounded red border */
+.chat-card:not(.is-active) {
+  clip-path: none !important;
+  border: 1px solid rgba(255, 23, 68, 0.35) !important;
+  border-radius: 14px !important;
+}
+.chat-card:not(.is-active):hover {
+  border-color: rgba(255, 23, 68, 0.6) !important;
+}
 .chat-card.is-active {
   box-shadow: 0 0 14px -6px rgba(255, 23, 68, 0.85);
 }
+
 
 
 .chamfer::after,
