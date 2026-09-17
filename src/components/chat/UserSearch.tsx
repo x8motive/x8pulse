@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "./Avatar";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { isFounderProfile } from "@/lib/profileBadges";
 
 interface UserSearchProps {
   currentUserId: string;
@@ -82,7 +83,12 @@ export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearc
                   >
                     <Avatar path={u.avatar_url} name={u.display_name} size={40} />
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{u.display_name}</div>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-medium">{u.display_name}</span>
+                        {isFounderProfile(u.id) && (
+                          <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
+                        )}
+                      </div>
                       <div className="truncate text-xs text-muted-foreground">@{u.username}</div>
                     </div>
                   </button>

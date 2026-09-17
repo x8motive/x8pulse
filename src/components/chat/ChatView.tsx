@@ -12,6 +12,7 @@ import { pushNewMessage } from "@/lib/push.functions";
 
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
+import { isFounderProfile } from "@/lib/profileBadges";
 
 
 
@@ -365,7 +366,12 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
           )}
         </div>
         <div className="min-w-0">
-          <div className="truncate font-semibold text-foreground">{other.displayName}</div>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-semibold text-foreground">{other.displayName}</span>
+            {isFounderProfile(other.id) && (
+              <span className="shrink-0 text-[10px] font-semibold text-emerald-400">Founder and CEO</span>
+            )}
+          </div>
           {otherTyping ? (
             <div className="flex items-center gap-1.5 truncate text-xs text-primary">
               <span className="typing-dots"><i /><i /><i /></span>
