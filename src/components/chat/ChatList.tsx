@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNowStrict } from "date-fns";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
+import { isFounderProfile } from "@/lib/profileBadges";
 
 
 export interface ChatListItem {
@@ -147,7 +148,12 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-medium">{it.displayName}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate font-medium">{it.displayName}</span>
+                    {isFounderProfile(it.otherUserId) && (
+                      <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
+                    )}
+                  </span>
                   <span className="shrink-0 text-[10px] text-muted-foreground">
                     {formatDistanceToNowStrict(new Date(it.lastMessageAt), { addSuffix: false })}
                   </span>

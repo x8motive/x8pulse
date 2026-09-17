@@ -16,6 +16,7 @@ import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { useWebPush } from "@/hooks/useWebPush";
+import { isFounderProfile } from "@/lib/profileBadges";
 
 
 
@@ -147,7 +148,12 @@ function ChatPage() {
               <span className="wordmark">Pulse</span>
               <MessageCircleHeart className="h-4 w-4 text-primary" />
             </div>
-            <div className="wordmark-sub truncate text-[11px]">@{profile?.username}</div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="wordmark-sub truncate text-[11px]">@{profile?.username}</span>
+              {isFounderProfile(user.id) && (
+                <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
+              )}
+            </div>
           </div>
           <Button size="icon" variant="ghost" onClick={() => navigate({ to: "/profile" })} aria-label="Profile">
             <UserIcon className="h-4 w-4" />
