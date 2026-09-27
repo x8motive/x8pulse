@@ -107,8 +107,7 @@
 
 .chamfer,
 .chat-card,
-.neon-frame,
-.cyber-sidebar {
+.neon-frame {
   position: relative;
   border: 0 !important;
   border-radius: 0 !important;
@@ -124,8 +123,7 @@
 }
 .chamfer::before,
 .chat-card::before,
-.neon-frame::before,
-.cyber-sidebar::before {
+.neon-frame::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -205,8 +203,7 @@
 
 .chamfer::after,
 .chat-card::after,
-.neon-frame::after,
-.cyber-sidebar::after {
+.neon-frame::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -248,6 +245,35 @@
 }
 .neon-edge-b::before { bottom: 0; }
 .neon-edge-t::before { top: 0; }
+
+/* Desktop-only vertical divider between the chat list and the chat area */
+.neon-edge-l { position: relative; border: 0; box-shadow: none; }
+.neon-edge-l::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 0;
+  width: 1.5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 23, 68, 0.22) 0 90px,
+    rgba(255, 70, 100, 0.95) 90px 108px,
+    rgba(255, 235, 240, 1) 108px 118px,
+    rgba(255, 70, 100, 0.95) 118px 136px,
+    rgba(255, 23, 68, 0.22) 136px 220px
+  );
+  filter:
+    drop-shadow(0 0 6px rgba(255, 23, 68, 1))
+    drop-shadow(0 0 20px rgba(255, 23, 68, 0.95))
+    drop-shadow(0 0 50px rgba(255, 23, 68, 0.75))
+    drop-shadow(0 0 80px rgba(255, 23, 68, 0.5));
+  transform: translateZ(0);
+  contain: paint;
+}
+@media (max-width: 767px) {
+  .neon-edge-l::before { display: none; }
+}
 .neon-panel {
   border: 1px solid rgba(255, 23, 68, 0.75);
   box-shadow:
