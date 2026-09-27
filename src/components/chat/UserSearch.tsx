@@ -34,12 +34,7 @@ export function UserSearch({ currentUserId, onSelect, onQueryChange }: UserSearc
     const term = q.trim().toLowerCase();
     if (!term) { setResults([]); return; }
     debounceRef.current = setTimeout(async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, username, display_name, avatar_url")
-        .ilike("username", `%${term}%`)
-        .neq("id", currentUserId)
-        .limit(15);
+      const { data } = await supabase.rpc("search_profiles", { _term: term } as never);
       setResults((data ?? []) as SearchResult[]);
     }, 180);
   }, [q, currentUserId]);

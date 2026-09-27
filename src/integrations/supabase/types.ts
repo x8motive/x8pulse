@@ -237,6 +237,15 @@ export type Database = {
         Args: { _conv: string; _user: string }
         Returns: boolean
       }
+      search_profiles: {
+        Args: { _term: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          id: string
+          username: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
