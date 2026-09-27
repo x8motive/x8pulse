@@ -107,8 +107,7 @@
 
 .chamfer,
 .chat-card,
-.neon-frame,
-.cyber-sidebar {
+.neon-frame {
   position: relative;
   border: 0 !important;
   border-radius: 0 !important;
@@ -124,8 +123,7 @@
 }
 .chamfer::before,
 .chat-card::before,
-.neon-frame::before,
-.cyber-sidebar::before {
+.neon-frame::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -205,8 +203,7 @@
 
 .chamfer::after,
 .chat-card::after,
-.neon-frame::after,
-.cyber-sidebar::after {
+.neon-frame::after {
   content: "";
   position: absolute;
   inset: 0;
