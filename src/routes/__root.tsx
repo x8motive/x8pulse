@@ -24,6 +24,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0f9a08f0-2f0b-4549-b7b7-737dae1a6c1c/id-preview-6318a370--9c1b2495-e3fe-47fe-b8cb-7adf5f07f58c.lovable.app-1782914222747.png" },
       { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0f9a08f0-2f0b-4549-b7b7-737dae1a6c1c/id-preview-6318a370--9c1b2495-e3fe-47fe-b8cb-7adf5f07f58c.lovable.app-1782914222747.png" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#000000" },
       { property: "og:type", content: "website" },
     ],
     links: [
@@ -31,6 +32,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Michroma&display=swap" },
       { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
