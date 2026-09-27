@@ -9,13 +9,14 @@ import { Avatar } from "@/components/chat/Avatar";
 import { AvatarPreview } from "@/components/chat/AvatarPreview";
 import { AuroraBackground } from "@/components/chat/AuroraBackground";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, MessageCircleHeart, Bell, X } from "lucide-react";
+import { LogOut, User as UserIcon, MessageCircleHeart, Bell, X, Download } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { useWebPush } from "@/hooks/useWebPush";
+import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { isFounderProfile } from "@/lib/profileBadges";
 
 
@@ -77,6 +78,7 @@ function ChatPage() {
 
   const { permission, subscribe } = useWebPush(user?.id);
   const [pushDismissed, setPushDismissed] = useState(false);
+  const { canInstall, install } = useInstallPrompt();
 
   // Deep link from a push notification click: /chat?c=<conversationId>
   const deepLinked = useRef(false);
@@ -168,6 +170,14 @@ function ChatPage() {
             <UserSearch currentUserId={user.id} onSelect={startConversation} onQueryChange={setSearchQuery} />
           </div>
         </div>
+
+        {canInstall && (
+          <div className="relative z-10 mx-3 mt-3 flex items-center gap-2 rounded-xl border border-[rgba(255,23,68,0.3)] bg-[rgba(255,23,68,0.07)] px-3 py-2 text-xs">
+            <Download className="h-4 w-4 shrink-0 text-primary" />
+            <span className="flex-1 text-muted-foreground">Install Pulse as an app</span>
+            <Button size="sm" className="h-7 px-2 text-xs" onClick={() => void install()}>Install</Button>
+          </div>
+        )}
 
         {permission === "default" && !pushDismissed && (
           <div className="relative z-10 mx-3 mt-3 flex items-center gap-2 rounded-xl border border-[rgba(255,23,68,0.3)] bg-[rgba(255,23,68,0.07)] px-3 py-2 text-xs">
