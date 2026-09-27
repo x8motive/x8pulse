@@ -78,6 +78,7 @@ function ChatPage() {
 
   const { permission, subscribe } = useWebPush(user?.id);
   const [pushDismissed, setPushDismissed] = useState(false);
+  const { canInstall, install } = useInstallPrompt();
 
   // Deep link from a push notification click: /chat?c=<conversationId>
   const deepLinked = useRef(false);
