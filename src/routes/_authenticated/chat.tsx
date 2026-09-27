@@ -190,7 +190,7 @@ function ChatPage() {
       </aside>
 
       {/* Chat pane */}
-      <main className={cn("neon-frame relative flex-1 min-w-0 overflow-hidden", active ? "flex" : "hidden md:flex")}>
+      <main className={cn("relative flex-1 min-w-0 overflow-hidden", active ? "flex" : "hidden md:flex")}>
         <AuroraBackground />
 
         <div className="relative z-10 flex flex-1 min-w-0">
