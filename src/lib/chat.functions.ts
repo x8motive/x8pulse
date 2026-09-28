@@ -69,3 +69,26 @@ export const markConversationRead = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const createGroupConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ name: z.string().trim().min(1).max(60), members: z.array(uuid).min(1).max(50) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const me = context.userId;
+    const ids = Array.from(new Set(data.members.filter((m) => m !== me)));
+    if (ids.length === 0) throw new Error("Add at least one other member");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: conv, error } = await supabaseAdmin
+      .from("conversations")
+      .insert({ is_group: true, name: data.name, created_by: me })
+      .select("id")
+      .single();
+    if (error || !conv) throw new Error(error?.message ?? "Could not create group");
+    const { error: memErr } = await supabaseAdmin
+      .from("conversation_members")
+      .insert([me, ...ids].map((user_id) => ({ conversation_id: conv.id, user_id })));
+    if (memErr) throw new Error(memErr.message);
+    return { conversationId: conv.id as string };
+  });

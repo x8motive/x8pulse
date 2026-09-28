@@ -21,20 +21,23 @@ interface ChatViewProps {
   conversationId: string;
   currentUserId: string;
   other: { id: string; username: string; displayName: string; avatarUrl: string | null };
+  /** Present for group chats: member id -> display name (excluding me). */
+  group?: { members: Record<string, string> };
   onBack?: () => void;
   onOpenProfilePic?: (url: string | null) => void;
 }
 
 interface MemberReadInfo { user_id: string; last_read_at: string }
 
-export function ChatView({ conversationId, currentUserId, other, onBack, onOpenProfilePic }: ChatViewProps) {
+export function ChatView({ conversationId, currentUserId, other, group, onBack, onOpenProfilePic }: ChatViewProps) {
   const [messages, setMessages] = useState<MessageData[]>([]);
   const [reply, setReply] = useState<ReplyContext | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [otherLastRead, setOtherLastRead] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const [otherTyping, setOtherTyping] = useState(false);
+  const [otherTyping, setOtherTyping] = useState<string | false>(false);
+  const nameOf = (uid: string) => group?.members[uid] ?? other.displayName;
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -117,6 +120,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
   };
 
   const loadOtherRead = async () => {
+    if (group) return;
     const { data } = await supabase
       .from("conversation_members")
       .select("user_id, last_read_at")
@@ -200,15 +204,15 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
       })
       .on("broadcast", { event: "typing" }, (payload) => {
         const p = payload.payload as { userId: string };
-        if (p.userId === other.id) {
-          setOtherTyping(true);
+        if (group ? p.userId !== currentUserId : p.userId === other.id) {
+          setOtherTyping(group ? (group.members[p.userId] ?? "Someone") : "typing");
           if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
           typingTimeoutRef.current = window.setTimeout(() => setOtherTyping(false), 2500);
         }
       })
       .on("broadcast", { event: "stop_typing" }, (payload) => {
         const p = payload.payload as { userId: string };
-        if (p.userId === other.id) setOtherTyping(false);
+        if (group ? p.userId !== currentUserId : p.userId === other.id) setOtherTyping(false);
       })
       .subscribe();
     channelRef.current = channel;
@@ -361,7 +365,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
         )}
         <div className="relative shrink-0">
           <Avatar path={other.avatarUrl} name={other.displayName} size={40} onClick={() => onOpenProfilePic?.(other.avatarUrl)} />
-          {status.online && (
+          {!group && status.online && (
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0a0a0a] bg-emerald-500" aria-label="Active now" />
           )}
         </div>
@@ -375,11 +379,11 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
           {otherTyping ? (
             <div className="flex items-center gap-1.5 truncate text-xs text-primary">
               <span className="typing-dots"><i /><i /><i /></span>
-              <span>typing…</span>
+              <span>{group && otherTyping ? `${otherTyping} is typing…` : "typing…"}</span>
             </div>
           ) : (
             <div className={cn("truncate text-xs", status.online ? "text-emerald-500" : "text-muted-foreground")}>
-              {status.online ? "Active now" : status.label}
+              {group ? `${Object.keys(group.members).length + 1} members` : status.online ? "Active now" : status.label}
             </div>
           )}
         </div>
@@ -408,7 +412,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                 const replyMsg = m.reply_to ? replyMap.get(m.reply_to) : null;
                 const replyPreview = replyMsg
                   ? {
-                      senderName: replyMsg.sender_id === currentUserId ? "You" : other.displayName,
+                      senderName: replyMsg.sender_id === currentUserId ? "You" : nameOf(replyMsg.sender_id),
                       preview: replyMsg.deleted_for_everyone
                         ? "Deleted message"
                         : replyMsg.image_url
@@ -417,6 +421,10 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                     }
                   : null;
                 return (
+                  <div key={m.id} className="flex flex-col">
+                  {group && !isMe && (
+                    <span className="ml-3 mb-0.5 text-[10px] font-semibold text-primary">{nameOf(m.sender_id)}</span>
+                  )}
                   <MessageBubble
                     key={m.id}
                     message={m}
@@ -429,12 +437,13 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
                     onUnreact={() => unreact(m.id)}
                     onReply={() => setReply({
                       id: m.id,
-                      senderName: isMe ? "Yourself" : other.displayName,
+                      senderName: isMe ? "Yourself" : nameOf(m.sender_id),
                       preview: m.image_url ? "📷 Photo" : (m.content ?? ""),
                     })}
                     onEdit={() => setEditing({ id: m.id, text: m.content ?? "" })}
                     onDelete={() => deleteMessage(m.id)}
                   />
+                  </div>
                 );
 
               })}
@@ -442,7 +451,7 @@ export function ChatView({ conversationId, currentUserId, other, onBack, onOpenP
           ))}
           {messages.length === 0 && (
             <div className="mt-20 text-center text-sm text-muted-foreground">
-              Say hi to {other.displayName} 👋
+              {group ? "Say hi to the group 👋" : `Say hi to ${other.displayName} 👋`}
             </div>
           )}
         </div>

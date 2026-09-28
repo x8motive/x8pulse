@@ -16,6 +16,8 @@ export interface ChatListItem {
   lastMessage: string | null;
   lastMessageAt: string;
   unread: number;
+  isGroup?: boolean;
+  members?: Record<string, string>;
 }
 
 interface ChatListProps {
@@ -40,7 +42,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     const lastReadMap = new Map((mine ?? []).map((m) => [m.conversation_id, m.last_read_at as string]));
 
     const [{ data: convs }, { data: others }] = await Promise.all([
-      supabase.from("conversations").select("id, last_message_at, last_message_preview").in("id", convIds),
+      supabase.from("conversations").select("id, last_message_at, last_message_preview, is_group, name").in("id", convIds),
       supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", convIds).neq("user_id", currentUserId),
     ]);
 
@@ -48,6 +50,12 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     const { data: profs } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds);
     const profMap = new Map((profs ?? []).map((p) => [p.id, p]));
     const otherByConv = new Map((others ?? []).map((o) => [o.conversation_id, o.user_id]));
+    const membersByConv = new Map<string, Record<string, string>>();
+    for (const o of others ?? []) {
+      const rec = membersByConv.get(o.conversation_id) ?? {};
+      rec[o.user_id] = profMap.get(o.user_id)?.display_name ?? "Member";
+      membersByConv.set(o.conversation_id, rec);
+    }
 
     // Unread counts computed server-side (head-only COUNT), never by pulling
     // every message row down to the client.
@@ -67,7 +75,21 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     const unreadMap = new Map<string, number>(unreadEntries);
 
     const list: ChatListItem[] = (convs ?? [])
-      .map((c) => {
+      .map((c): ChatListItem | null => {
+        if (c.is_group) {
+          return {
+            conversationId: c.id,
+            otherUserId: "",
+            username: "",
+            displayName: c.name ?? "Group",
+            avatarUrl: null,
+            lastMessage: c.last_message_preview,
+            lastMessageAt: c.last_message_at,
+            unread: unreadMap.get(c.id) ?? 0,
+            isGroup: true,
+            members: membersByConv.get(c.id) ?? {},
+          };
+        }
         const otherId = otherByConv.get(c.id);
         const prof = otherId ? profMap.get(otherId) : undefined;
         if (!otherId || !prof) return null;
@@ -110,7 +132,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
   }, [currentUserId]);
 
 
-  const otherIds = useMemo(() => items.map((i) => i.otherUserId), [items]);
+  const otherIds = useMemo(() => items.filter((i) => !i.isGroup).map((i) => i.otherUserId), [items]);
   const presence = usePresenceMap(otherIds);
 
   if (loading) {
@@ -125,7 +147,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     <ul className="flex flex-col gap-1 p-2">
       {items.map((it) => {
         const active = it.conversationId === activeConversationId;
-        const status = presenceStatus(presence[it.otherUserId]);
+        const status = it.isGroup ? { online: false, label: `${Object.keys(it.members ?? {}).length + 1} members` } : presenceStatus(presence[it.otherUserId]);
         return (
           <li key={it.conversationId}>
             <button
@@ -150,7 +172,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate font-medium">{it.displayName}</span>
-                    {isFounderProfile(it.otherUserId) && (
+                    {!it.isGroup && isFounderProfile(it.otherUserId) && (
                       <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
                     )}
                   </span>

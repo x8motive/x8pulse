@@ -9,7 +9,7 @@ import { Avatar } from "@/components/chat/Avatar";
 import { AvatarPreview } from "@/components/chat/AvatarPreview";
 import { AuroraBackground } from "@/components/chat/AuroraBackground";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, MessageCircleHeart, Bell, X, Download } from "lucide-react";
+import { LogOut, Users, User as UserIcon, MessageCircleHeart, Bell, X, Download } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getOrCreateDirectConversation } from "@/lib/chat.functions";
@@ -18,6 +18,7 @@ import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { useWebPush } from "@/hooks/useWebPush";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { isFounderProfile } from "@/lib/profileBadges";
+import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
 
 
 
@@ -32,6 +33,7 @@ interface ActiveChat {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  members?: Record<string, string>;
 }
 
 function ChatPage() {
@@ -42,6 +44,7 @@ function ChatPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [groupOpen, setGroupOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
 
 
@@ -49,6 +52,8 @@ function ChatPage() {
 
   const openConversationById = async (conversationId: string) => {
     if (!user) return;
+    const { data: conv } = await supabase.from("conversations").select("is_group, name").eq("id", conversationId).maybeSingle();
+    if (conv?.is_group) { await openGroup(conversationId, conv.name ?? "Group"); return; }
     const { data: member } = await supabase
       .from("conversation_members")
       .select("user_id")
@@ -69,6 +74,16 @@ function ChatPage() {
       displayName: prof.display_name,
       avatarUrl: prof.avatar_url,
     });
+  };
+
+  const openGroup = async (conversationId: string, name: string) => {
+    if (!user) return;
+    const { data: mems } = await supabase.from("conversation_members").select("user_id").eq("conversation_id", conversationId).neq("user_id", user.id);
+    const ids = (mems ?? []).map((m) => m.user_id);
+    const { data: profs } = ids.length ? await supabase.from("profiles").select("id, display_name").in("id", ids) : { data: [] };
+    const members: Record<string, string> = {};
+    for (const p of profs ?? []) members[p.id] = p.display_name;
+    setActive({ conversationId, otherUserId: "", username: "", displayName: name, avatarUrl: null, members });
   };
 
   useMessageNotifications(user?.id, {
@@ -105,6 +120,7 @@ function ChatPage() {
       username: it.username,
       displayName: it.displayName,
       avatarUrl: it.avatarUrl,
+      members: it.isGroup ? it.members : undefined,
     });
   };
 
@@ -169,6 +185,9 @@ function ChatPage() {
           <div className="cyber-search">
             <UserSearch currentUserId={user.id} onSelect={startConversation} onQueryChange={setSearchQuery} />
           </div>
+          <Button size="sm" variant="ghost" className="mt-2 w-full justify-start gap-2 text-xs" onClick={() => setGroupOpen(true)}>
+            <Users className="h-4 w-4 text-primary" /> New group
+          </Button>
         </div>
 
         {canInstall && (
@@ -215,6 +234,7 @@ function ChatPage() {
                 displayName: active.displayName,
                 avatarUrl: active.avatarUrl,
               }}
+              group={active.members ? { members: active.members } : undefined}
               onBack={() => setActive(null)}
               onOpenProfilePic={openPreview}
             />
@@ -233,6 +253,7 @@ function ChatPage() {
       </main>
 
 
+      <NewGroupDialog open={groupOpen} onOpenChange={setGroupOpen} onCreated={(id, name) => void openGroup(id, name)} />
       <AvatarPreview path={previewUrl} open={previewOpen} onOpenChange={setPreviewOpen} />
     </div>
   );
