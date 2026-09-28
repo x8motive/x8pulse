@@ -46,21 +46,30 @@ export type Database = {
       conversations: {
         Row: {
           created_at: string
+          created_by: string | null
           id: string
+          is_group: boolean
           last_message_at: string
           last_message_preview: string | null
+          name: string | null
         }
         Insert: {
           created_at?: string
+          created_by?: string | null
           id?: string
+          is_group?: boolean
           last_message_at?: string
           last_message_preview?: string | null
+          name?: string | null
         }
         Update: {
           created_at?: string
+          created_by?: string | null
           id?: string
+          is_group?: boolean
           last_message_at?: string
           last_message_preview?: string | null
+          name?: string | null
         }
         Relationships: []
       }
