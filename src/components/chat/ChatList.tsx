@@ -75,7 +75,7 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
     const unreadMap = new Map<string, number>(unreadEntries);
 
     const list: ChatListItem[] = (convs ?? [])
-      .map((c) => {
+      .map((c): ChatListItem | null => {
         if (c.is_group) {
           return {
             conversationId: c.id,
