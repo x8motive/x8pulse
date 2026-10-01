@@ -416,3 +416,67 @@ html { zoom: 1.25; }
     inset 0 0 0 1px rgba(255, 90, 120, 0.25),
     0 0 20px -6px rgba(255, 23, 68, 0.9) !important;
 }
+
+/* Mobile opening screen: a quiet light travelling below the app icon. */
+:root {
+  --opening-track: oklch(0.46 0.035 320 / 0.55);
+  --opening-light: oklch(0.86 0.12 325);
+  --opening-caption: oklch(0.58 0.025 320);
+}
+@media (max-width: 767px) {
+  .opening-splash {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: calc(100dvh / 1.25);
+    background: var(--color-background);
+  }
+  .opening-splash__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .opening-splash__logo {
+    display: block;
+    width: 112px;
+    height: 112px;
+    object-fit: contain;
+    margin-bottom: 32px;
+  }
+  .opening-splash__progress {
+    position: relative;
+    width: 140px;
+    height: 2px;
+    background: var(--opening-track);
+  }
+  .opening-splash__light {
+    position: absolute;
+    top: -3px;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-foreground);
+    box-shadow: 0 0 7px 3px var(--opening-light), 0 0 18px 5px var(--opening-light);
+    animation: opening-glide 1.8s ease-in-out infinite alternate;
+  }
+  .opening-splash__caption {
+    margin-top: 10px;
+    color: var(--opening-caption);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+  }
+}
+@media (min-width: 768px) {
+  .opening-splash { display: none; }
+}
+@keyframes opening-glide {
+  from { transform: translateX(0); }
+  to { transform: translateX(133px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-splash__light { animation: none; left: 50%; }
+}

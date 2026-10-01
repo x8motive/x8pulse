@@ -19,11 +19,20 @@ import { useWebPush } from "@/hooks/useWebPush";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { profileBadgeLabel } from "@/lib/profileBadges";
 import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
+import { OpeningSplash } from "@/components/chat/OpeningSplash";
 
 
 
 
 export const Route = createFileRoute("/_authenticated/chat")({
+  head: () => ({ meta: [
+    { title: "Chats | Pulse" },
+    { name: "description", content: "Your private conversations in Pulse." },
+    { property: "og:title", content: "Chats | Pulse" },
+    { property: "og:description", content: "Your private conversations in Pulse." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ChatPage,
 });
 
@@ -37,7 +46,7 @@ interface ActiveChat {
 }
 
 function ChatPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { profile } = useProfile(user?.id);
   const navigate = useNavigate();
   const [active, setActive] = useState<ActiveChat | null>(null);
@@ -110,7 +119,7 @@ function ChatPage() {
   // Auth is enforced by the `_authenticated` layout gate — no extra redirect
   // here, otherwise the initial `user === null` from `useAuth` bounces to /auth
   // and creates a redirect loop with the auth page.
-  if (!user) return null;
+  if (!user) return authLoading ? <OpeningSplash /> : null;
 
 
   const selectExisting = (it: ChatListItem) => {

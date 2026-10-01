@@ -10,6 +10,14 @@ import { MessageCircleHeart } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  head: () => ({ meta: [
+    { title: "Sign in | Pulse" },
+    { name: "description", content: "Sign in to Pulse private messaging." },
+    { property: "og:title", content: "Sign in | Pulse" },
+    { property: "og:description", content: "Sign in to Pulse private messaging." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AuthPage,
 });
 

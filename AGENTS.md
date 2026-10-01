@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+Mobile opening state uses a shared `OpeningSplash` in both the authenticated navigation wait and chat session hydration so the same animation stays visible until chat is ready.
