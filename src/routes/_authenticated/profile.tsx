@@ -11,6 +11,14 @@ import { compressImage, clearAvatarCache } from "@/lib/chat";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/profile")({
+  head: () => ({ meta: [
+    { title: "Profile | Pulse" },
+    { name: "description", content: "Manage your Pulse profile." },
+    { property: "og:title", content: "Profile | Pulse" },
+    { property: "og:description", content: "Manage your Pulse profile." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ProfilePage,
 });
 
