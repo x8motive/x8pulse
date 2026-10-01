@@ -168,8 +168,8 @@ function ChatPage() {
             </div>
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="wordmark-sub truncate text-[11px]">@{profile?.username}</span>
-              {isFounderProfile(user.id) && (
-                <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
+              {profileBadgeLabel(user.id) && (
+                <span className="shrink-0 text-[9px] font-semibold text-emerald-400">{profileBadgeLabel(user.id)}</span>
               )}
             </div>
           </div>
