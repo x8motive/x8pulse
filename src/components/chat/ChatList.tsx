@@ -4,7 +4,7 @@ import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNowStrict } from "date-fns";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
-import { isFounderProfile } from "@/lib/profileBadges";
+import { profileBadgeLabel } from "@/lib/profileBadges";
 
 
 export interface ChatListItem {
@@ -172,8 +172,8 @@ export function ChatList({ currentUserId, activeConversationId, onSelect }: Chat
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate font-medium">{it.displayName}</span>
-                    {!it.isGroup && isFounderProfile(it.otherUserId) && (
-                      <span className="shrink-0 text-[9px] font-semibold text-emerald-400">Founder and CEO</span>
+                    {!it.isGroup && profileBadgeLabel(it.otherUserId) && (
+                      <span className="shrink-0 text-[9px] font-semibold text-emerald-400">{profileBadgeLabel(it.otherUserId)}</span>
                     )}
                   </span>
                   <span className="shrink-0 text-[10px] text-muted-foreground">
