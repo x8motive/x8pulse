@@ -17,7 +17,7 @@ import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { useWebPush } from "@/hooks/useWebPush";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
-import { isFounderProfile } from "@/lib/profileBadges";
+import { profileBadgeLabel } from "@/lib/profileBadges";
 import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
 
 

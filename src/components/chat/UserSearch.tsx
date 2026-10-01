@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "./Avatar";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { isFounderProfile } from "@/lib/profileBadges";
+import { profileBadgeLabel } from "@/lib/profileBadges";
 
 interface UserSearchProps {
   currentUserId: string;

@@ -12,7 +12,7 @@ import { pushNewMessage } from "@/lib/push.functions";
 
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
-import { isFounderProfile } from "@/lib/profileBadges";
+import { profileBadgeLabel } from "@/lib/profileBadges";
 
 
 

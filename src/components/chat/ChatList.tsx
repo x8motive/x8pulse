@@ -4,7 +4,7 @@ import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNowStrict } from "date-fns";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
-import { isFounderProfile } from "@/lib/profileBadges";
+import { profileBadgeLabel } from "@/lib/profileBadges";
 
 
 export interface ChatListItem {
