@@ -72,6 +72,10 @@
 @layer base {
   * { border-color: var(--color-border); }
   html { height: calc(100dvh / 1.25); }
+  /* Phones: slightly smaller overall scale so everything fits the screen. */
+  @media (max-width: 767px) {
+    html { zoom: 1.15; height: calc(100dvh / 1.15); }
+  }
   body, #root { height: 100%; }
   /* Stop mobile pull-to-refresh: dragging down inside the chat scrolls
      older messages instead of reloading the page. */
