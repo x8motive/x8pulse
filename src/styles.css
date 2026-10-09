@@ -72,10 +72,6 @@
 @layer base {
   * { border-color: var(--color-border); }
   html { height: calc(100dvh / 1.25); }
-  /* Phones: slightly smaller overall scale so everything fits the screen. */
-  @media (max-width: 767px) {
-    html { zoom: 1.15; height: calc(100dvh / 1.15); }
-  }
   body, #root { height: 100%; }
   /* Stop mobile pull-to-refresh: dragging down inside the chat scrolls
      older messages instead of reloading the page. */
@@ -381,6 +377,57 @@ textarea:focus-visible,
 
 /* Global 125% UI scale */
 html { zoom: 1.25; }
+
+/* Keep the phone chat inside the viewport: only messages and long drafts scroll. */
+@media (max-width: 767px) {
+  html {
+    zoom: 1.15;
+    height: calc(100dvh / 1.15);
+    overflow: hidden;
+  }
+  body { height: 100%; overflow: hidden; }
+  body > .flex.h-full {
+    min-height: 0;
+    max-height: 100%;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .neon-edge-l,
+  .neon-edge-l > .flex,
+  .cyber-sidebar {
+    min-height: 0;
+    max-height: 100%;
+  }
+  .neon-edge-l > .flex > .neon-frame,
+  .neon-edge-l > .flex > :has(> .flex > textarea) {
+    flex-shrink: 0;
+  }
+  .neon-edge-l .scrollbar-thin {
+    min-height: 0;
+    min-width: 0;
+  }
+  .neon-edge-l > .flex > .overflow-y-auto {
+    overflow-x: hidden;
+  }
+  .neon-edge-l .max-w-\[85\%\],
+  .neon-edge-l .max-w-\[85\%\] > .relative {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .neon-edge-l .whitespace-pre-wrap { overflow-wrap: anywhere; }
+  .neon-edge-l textarea {
+    min-width: 0;
+    width: 0;
+    max-height: min(120px, 25dvh);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+  .neon-edge-l :has(> textarea) > .relative { flex-shrink: 0; }
+  .neon-edge-l .EmojiPickerReact {
+    max-width: calc(100vw / 1.15 - 2.5rem);
+    max-height: 45dvh;
+  }
+}
 
 /* Shift own-message 3-dots menu to the left on desktop so it doesn't overflow */
 @media (min-width: 768px) {
