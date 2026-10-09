@@ -408,7 +408,7 @@ html { zoom: 1.25; }
   .neon-edge-l > .flex > .overflow-y-auto {
     overflow-x: hidden;
   }
-  .neon-edge-l .max-w-\[85\%\],
+  .neon-edge-l .max-w-\[85\%\] { min-width: 0; }
   .neon-edge-l .max-w-\[85\%\] > .relative {
     min-width: 0;
     max-width: 100%;
