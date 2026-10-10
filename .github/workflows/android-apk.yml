@@ -44,7 +44,19 @@ jobs:
           cp public/icon-512.png assets/splash.png
           cp public/icon-512.png assets/splash-dark.png
           npx capacitor-assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000' || true
-          npx cap sync android
+
+      - name: Ensure launcher icon resources exist
+        run: |
+          RES=android/app/src/main/res
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p $RES/mipmap-$d
+            # Adaptive icon background layer — fixes AAPT "ic_launcher_background not found"
+            cp assets/icon-only.png $RES/mipmap-$d/ic_launcher_background.png
+            # Foreground fallback in case capacitor-assets skipped it
+            if [ ! -f $RES/mipmap-$d/ic_launcher_foreground.png ]; then
+              cp assets/icon-foreground.png $RES/mipmap-$d/ic_launcher_foreground.png
+            fi
+          done
 
       - name: Build APK
         working-directory: android
