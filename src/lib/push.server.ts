@@ -36,3 +36,38 @@ export async function sendWebPush(
     return "failed";
   }
 }
+
+/** Sends a native Android push via Firebase Cloud Messaging. */
+export async function sendFcm(
+  token: string,
+  data: { title: string; body: string; url: string; tag: string },
+): Promise<"ok" | "gone" | "failed"> {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const fcmKey = process.env["FIREBASE_MESSAGING_API_KEY"];
+  if (!lovableKey || !fcmKey) return "failed";
+  try {
+    const res = await fetch("https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${lovableKey}`,
+        "X-Connection-Api-Key": fcmKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message: {
+          token,
+          notification: { title: data.title, body: data.body },
+          data: { url: data.url, tag: data.tag },
+          android: { priority: "HIGH", notification: { tag: data.tag, sound: "default" } },
+        },
+      }),
+    });
+    if (res.ok) return "ok";
+    const text = await res.text();
+    console.error(`FCM send failed [${res.status}]: ${text}`);
+    if (res.status === 404 || (res.status === 400 && text.includes("registration"))) return "gone";
+    return "failed";
+  } catch {
+    return "failed";
+  }
+}
