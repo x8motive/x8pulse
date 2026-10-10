@@ -1,0 +1,13 @@
+{
+  "appId": "app.lovable.x8pulse",
+  "appName": "Pulse",
+  "webDir": "capacitor-www",
+  "server": {
+    "url": "https://x8pulse.lovable.app",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}
