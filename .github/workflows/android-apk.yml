@@ -57,6 +57,7 @@ jobs:
               cp assets/icon-foreground.png $RES/mipmap-$d/ic_launcher_foreground.png
             fi
           done
+          npx cap sync android
 
       - name: Build APK
         working-directory: android
