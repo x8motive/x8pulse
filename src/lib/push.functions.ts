@@ -25,6 +25,19 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const saveNativePushToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ token: z.string().min(10).max(4096) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
+      { endpoint: `fcm:${data.token}`, p256dh: "fcm", auth: "fcm", user_id: context.userId, enabled: true },
+      { onConflict: "endpoint" },
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 export const removePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ endpoint: z.string().url() }).parse(data))
@@ -44,7 +57,7 @@ export const pushNewMessage = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ messageId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { sendWebPush } = await import("./push.server");
+    const { sendWebPush, sendFcm } = await import("./push.server");
 
     const { data: msg } = await supabaseAdmin
       .from("messages")
@@ -85,12 +98,15 @@ export const pushNewMessage = createServerFn({ method: "POST" })
         .insert({ message_id: msg.id, endpoint: sub.endpoint });
       if (dupErr) continue; // already delivered
 
-      const result = await sendWebPush(sub, {
+      const payload = {
         title: `💬 New message from ${name}`,
         body: preview,
         url: `/chat?c=${msg.conversation_id}`,
         tag: msg.conversation_id,
-      });
+      };
+      const result = sub.endpoint.startsWith("fcm:")
+        ? await sendFcm(sub.endpoint.slice(4), payload)
+        : await sendWebPush(sub, payload);
       if (result === "ok") sent += 1;
       if (result === "gone") {
         await supabaseAdmin.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
