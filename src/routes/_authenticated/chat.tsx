@@ -16,6 +16,7 @@ import { getOrCreateDirectConversation } from "@/lib/chat.functions";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useMessageNotifications } from "@/hooks/useMessageNotifications";
 import { useWebPush } from "@/hooks/useWebPush";
+import { useNativePush } from "@/hooks/useNativePush";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { profileBadgeLabel } from "@/lib/profileBadges";
 import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
@@ -101,6 +102,7 @@ function ChatPage() {
   });
 
   const { permission, subscribe } = useWebPush(user?.id);
+  useNativePush(user?.id, openConversationById);
   const [pushDismissed, setPushDismissed] = useState(false);
   const { canInstall, install } = useInstallPrompt();
 
