@@ -29,14 +29,14 @@ jobs:
         run: |
           mkdir -p /tmp/cap && cd /tmp/cap
           npm init -y >/dev/null
-          npm i @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/assets
+          npm i @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/push-notifications@7 @capacitor/assets
           cp -r /tmp/cap/node_modules "$GITHUB_WORKSPACE/cap_modules"
 
       - name: Create Android project
         run: |
           export NODE_PATH="$GITHUB_WORKSPACE/cap_modules"
           rm -rf node_modules && mv cap_modules node_modules
-          echo '{"name":"pulse-apk","private":true}' > package.json
+          echo '{"name":"pulse-apk","private":true,"dependencies":{"@capacitor/core":"7","@capacitor/android":"7","@capacitor/push-notifications":"7"}}' > package.json
           npx cap add android
           mkdir -p assets
           cp public/icon-512.png assets/icon-only.png
@@ -44,6 +44,18 @@ jobs:
           cp public/icon-512.png assets/splash.png
           cp public/icon-512.png assets/splash-dark.png
           npx capacitor-assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000' || true
+
+      - name: Add Firebase config and notification permission
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret missing - push will not work"
+          fi
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          grep -q POST_NOTIFICATIONS $MANIFEST || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' $MANIFEST
 
       - name: Ensure launcher icon resources exist
         run: |
