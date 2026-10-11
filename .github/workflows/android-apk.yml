@@ -57,6 +57,13 @@ jobs:
           MANIFEST=android/app/src/main/AndroidManifest.xml
           grep -q POST_NOTIFICATIONS $MANIFEST || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' $MANIFEST
 
+      - name: Install native MainActivity (permission prompt + push token)
+        run: |
+          DEST=android/app/src/main/java/app/lovable/x8pulse
+          mkdir -p $DEST
+          cp android-overrides/MainActivity.java $DEST/MainActivity.java
+          printf '\ndependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n}\n' >> android/app/build.gradle
+
       - name: Ensure launcher icon resources exist
         run: |
           RES=android/app/src/main/res

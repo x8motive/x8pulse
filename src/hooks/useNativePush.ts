@@ -9,8 +9,33 @@ type PushPlugin = {
   addListener: (ev: string, cb: (d: any) => void) => Promise<Listener>;
 };
 
-/** Native Android push (Capacitor APK only). No-op in normal browsers. */
+/** Native Android push (Pulse APK only). No-op in normal browsers. */
 export function useNativePush(userId: string | undefined, onOpen?: (conversationId: string) => void) {
+  // Token handed over by the native MainActivity shell.
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return;
+    const w = window as any;
+    let saved = "";
+    const trySave = () => {
+      const token: string = w.PulseNative?.getFcmToken?.() || w.__pulseFcmToken || "";
+      if (!token || token === saved) return;
+      saved = token;
+      void saveNativePushToken({ data: { token } }).catch(() => { saved = ""; });
+    };
+    trySave();
+    window.addEventListener("pulse-fcm", trySave);
+    let n = 0;
+    const iv = window.setInterval(() => {
+      trySave();
+      if (saved || ++n > 30) window.clearInterval(iv);
+    }, 2000);
+    return () => {
+      window.removeEventListener("pulse-fcm", trySave);
+      window.clearInterval(iv);
+    };
+  }, [userId]);
+
+  // Capacitor plugin path (when the bridge exposes it).
   useEffect(() => {
     if (!userId || typeof window === "undefined") return;
     const cap = (window as any).Capacitor;

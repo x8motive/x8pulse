@@ -58,7 +58,7 @@ export async function sendFcm(
           token,
           notification: { title: data.title, body: data.body },
           data: { url: data.url, tag: data.tag },
-          android: { priority: "HIGH", notification: { tag: data.tag, sound: "default" } },
+          android: { priority: "HIGH", notification: { tag: data.tag, sound: "default", channel_id: "messages" } },
         },
       }),
     });
