@@ -531,3 +531,60 @@ html { zoom: 1.25; }
 @media (prefers-reduced-motion: reduce) {
   .opening-splash__light { animation: none; left: 50%; }
 }
+
+/* Android browser and installed PWA share the same in-app activity strip. */
+:root {
+  --island-surface: var(--background);
+  --island-border: color-mix(in oklch, var(--primary) 55%, transparent);
+  --island-glow: color-mix(in oklch, var(--primary) 24%, transparent);
+  --island-badge: oklch(0.77 0.17 163);
+}
+.pulse-island-slot { display: none; }
+@media (max-width: 767px) {
+  .pulse-chat-shell:has(> .pulse-island-slot) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pulse-island-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: calc(52px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pulse-island {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 104px;
+    max-width: calc(100% - 24px);
+    height: 38px;
+    padding: 4px 12px;
+    border: 1px solid var(--island-border);
+    border-radius: 999px;
+    background: var(--island-surface);
+    color: var(--foreground);
+    box-shadow: 0 0 14px var(--island-glow);
+    overflow: hidden;
+    transition: width 220ms ease, height 220ms ease;
+    letter-spacing: 0;
+  }
+  .pulse-island[data-expanded="true"] { width: 292px; height: 46px; }
+  .pulse-island > svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--primary); }
+  .pulse-island__logo { width: 22px; height: 22px; object-fit: contain; }
+  .pulse-island__idle { font-size: 11px; font-weight: 700; }
+  .pulse-island__copy { display: flex; flex: 1; min-width: 0; flex-direction: column; text-align: left; }
+  .pulse-island__title, .pulse-island__detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pulse-island__title { font-size: 11px; font-weight: 600; }
+  .pulse-island__detail { font-size: 10px; color: var(--muted-foreground); }
+  .pulse-island__badge { margin-left: 5px; font-size: 8px; color: var(--island-badge); }
+  .island-spinner { animation: island-spin 1s linear infinite; }
+}
+@keyframes island-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-island { transition: none; }
+  .pulse-island .island-spinner, .pulse-island .typing-dots i { animation: none; }
+}
