@@ -545,14 +545,38 @@ html { zoom: 1.25; }
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+    min-height: 0;
   }
   .pulse-island-slot {
     display: flex;
     align-items: center;
     justify-content: center;
     min-width: 0;
-    height: calc(52px + env(safe-area-inset-top, 0px));
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: calc(env(safe-area-inset-top, 0px) / 1.15 + 2px + min(var(--island-offset, 0px), max(0px, calc(100dvh / 1.15 - 360px))));
+    padding-bottom: 2px;
+  }
+  .pulse-island-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .pulse-island-settings {
+    position: absolute;
+    right: 0;
+    width: 28px;
+    height: 28px;
+    color: var(--muted-foreground);
+  }
+  .pulse-chat-shell:has(> .pulse-island-slot) > aside,
+  .pulse-chat-shell:has(> .pulse-island-slot) > main {
+    grid-row: 2;
+    grid-column: 1;
+    min-height: 0;
+    min-width: 0;
   }
   .pulse-island {
     display: flex;
@@ -560,8 +584,9 @@ html { zoom: 1.25; }
     justify-content: center;
     gap: 9px;
     width: 104px;
-    max-width: calc(100% - 24px);
+    max-width: calc(100% - 64px);
     height: 38px;
+    flex-shrink: 0;
     padding: 4px 12px;
     border: 1px solid var(--island-border);
     border-radius: 999px;
