@@ -21,6 +21,7 @@ import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { profileBadgeLabel } from "@/lib/profileBadges";
 import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
 import { OpeningSplash } from "@/components/chat/OpeningSplash";
+import { DynamicIsland } from "@/components/chat/DynamicIsland";
 
 
 
@@ -160,7 +161,8 @@ function ChatPage() {
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
 
   return (
-    <div className="flex h-full w-full gap-2 overflow-hidden bg-[#050505] p-2 md:gap-3 md:p-3">
+    <div className="pulse-chat-shell flex h-full w-full gap-2 overflow-hidden bg-[#050505] p-2 md:gap-3 md:p-3">
+      <DynamicIsland />
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
