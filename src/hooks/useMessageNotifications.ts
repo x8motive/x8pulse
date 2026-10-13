@@ -57,7 +57,10 @@ export function useMessageNotifications(
     let cancelled = false;
     const connectionKey = "notifications-connection";
     const offline = () => showIslandActivity(connectionKey, { kind: "connection", title: "Offline", detail: "Waiting for a connection" });
-    const online = () => showIslandActivity(connectionKey, { kind: "connection", title: "Reconnecting…", busy: true });
+    const online = () => {
+      if (channel.state === "joined") clearIslandActivity(connectionKey);
+      else showIslandActivity(connectionKey, { kind: "connection", title: "Reconnecting…", busy: true });
+    };
     window.addEventListener("offline", offline);
     window.addEventListener("online", online);
     if (!navigator.onLine) offline();

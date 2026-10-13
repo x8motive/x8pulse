@@ -150,6 +150,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
   };
 
   useEffect(() => {
+    let cancelled = false;
     loadMessages();
     loadOtherRead();
     markRead();
@@ -224,6 +225,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
         if (group ? p.userId !== currentUserId : p.userId === other.id) setOtherTyping(false);
       })
       .subscribe((state) => {
+        if (cancelled) return;
         if (state === "SUBSCRIBED") clearIslandActivity(`connection-${conversationId}`);
         else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT" || state === "CLOSED") {
           showIslandActivity(`connection-${conversationId}`, { kind: "connection", title: navigator.onLine ? "Reconnecting…" : "Offline", busy: navigator.onLine });
@@ -232,6 +234,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
     channelRef.current = channel;
 
     return () => {
+      cancelled = true;
       clearIslandActivity(`connection-${conversationId}`);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (markReadTimerRef.current) window.clearTimeout(markReadTimerRef.current);
