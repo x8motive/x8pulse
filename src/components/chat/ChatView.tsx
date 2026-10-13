@@ -13,7 +13,6 @@ import { pushNewMessage } from "@/lib/push.functions";
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
 import { profileBadgeLabel } from "@/lib/profileBadges";
-import { clearIslandActivity, showIslandActivity } from "@/hooks/useDynamicIsland";
 
 
 
@@ -49,14 +48,6 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
 
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
-  useEffect(() => {
-    if (otherTyping) showIslandActivity("typing", {
-      kind: "typing", title: group ? otherTyping : other.displayName, detail: "Typing…",
-      userId: group ? undefined : other.id,
-    }, 3000);
-    else clearIslandActivity("typing");
-    return () => clearIslandActivity("typing");
-  }, [otherTyping, other.displayName, other.id, group]);
 
 
 
@@ -150,7 +141,6 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
   };
 
   useEffect(() => {
-    let cancelled = false;
     loadMessages();
     loadOtherRead();
     markRead();
@@ -224,18 +214,10 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
         const p = payload.payload as { userId: string };
         if (group ? p.userId !== currentUserId : p.userId === other.id) setOtherTyping(false);
       })
-      .subscribe((state) => {
-        if (cancelled) return;
-        if (state === "SUBSCRIBED") clearIslandActivity(`connection-${conversationId}`);
-        else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT" || state === "CLOSED") {
-          showIslandActivity(`connection-${conversationId}`, { kind: "connection", title: navigator.onLine ? "Reconnecting…" : "Offline", busy: navigator.onLine });
-        }
-      });
+      .subscribe();
     channelRef.current = channel;
 
     return () => {
-      cancelled = true;
-      clearIslandActivity(`connection-${conversationId}`);
       if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
       if (markReadTimerRef.current) window.clearTimeout(markReadTimerRef.current);
       supabase.removeChannel(channel);
@@ -307,18 +289,15 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
       return;
     }
     const ext = file.name.split(".").pop() || "jpg";
-    const uploadKey = `upload-${crypto.randomUUID()}`;
-    showIslandActivity(uploadKey, { kind: "upload", title: "Sending photo…", detail: other.displayName, busy: true });
-    try {
     const path = `${currentUserId}/${conversationId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const { error: upErr } = await supabase.storage.from("chat-photos").upload(path, file, {
       contentType: file.type,
       upsert: false,
     });
-    if (upErr) throw new Error("Upload failed: " + upErr.message);
+    if (upErr) { toast.error("Upload failed: " + upErr.message); return; }
     const { data: signed } = await supabase.storage.from("chat-photos").createSignedUrl(path, 60 * 60 * 24 * 365 * 5);
     const url = signed?.signedUrl ?? null;
-    if (!url) throw new Error("Could not create photo URL");
+    if (!url) { toast.error("Could not create URL"); return; }
     const { data: inserted, error } = await supabase.from("messages").insert({
       conversation_id: conversationId,
       sender_id: currentUserId,
@@ -326,16 +305,10 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
       image_url: url,
       reply_to: reply?.id ?? null,
     }).select("id").single();
-    if (error) throw new Error("Failed to send: " + error.message);
+    if (error) toast.error("Failed to send: " + error.message);
     else if (inserted?.id) void pushNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
 
     setReply(null);
-    showIslandActivity(uploadKey, { kind: "upload", title: "Photo sent", detail: other.displayName }, 3500);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : "Could not send photo";
-      toast.error(detail);
-      showIslandActivity(uploadKey, { kind: "upload", title: "Photo not sent", detail }, 6000);
-    }
   };
 
 

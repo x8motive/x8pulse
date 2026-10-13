@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { clearIslandActivity, showIslandActivity } from "@/hooks/useDynamicIsland";
 
 interface Options {
   /** Conversation currently open on screen — still notified when tab is hidden. */
@@ -55,15 +54,6 @@ export function useMessageNotifications(
   useEffect(() => {
     if (!currentUserId) return;
     let cancelled = false;
-    const connectionKey = "notifications-connection";
-    const offline = () => showIslandActivity(connectionKey, { kind: "connection", title: "Offline", detail: "Waiting for a connection" });
-    const online = () => {
-      if (channel.state === "joined") clearIslandActivity(connectionKey);
-      else showIslandActivity(connectionKey, { kind: "connection", title: "Reconnecting…", busy: true });
-    };
-    window.addEventListener("offline", offline);
-    window.addEventListener("online", online);
-    if (!navigator.onLine) offline();
 
     const channel = supabase
       .channel(`msg-notify-${currentUserId}-${Math.random().toString(36).slice(2)}`)
@@ -92,18 +82,12 @@ export function useMessageNotifications(
 
           const { data: prof } = await supabase
             .from("profiles")
-            .select("display_name, username, avatar_url")
+            .select("display_name, username")
             .eq("id", row.sender_id)
             .maybeSingle();
 
           const name = prof?.display_name || (prof?.username ? `@${prof.username}` : "New message");
           const body = row.content?.trim() || (row.image_url ? "📷 Photo" : "Sent you a message");
-          if (cancelled) return;
-          showIslandActivity("message", {
-            kind: "message", title: name, detail: body, avatar: prof?.avatar_url,
-            userId: row.sender_id,
-            action: () => { clearIslandActivity("message"); openRef.current?.(row.conversation_id); },
-          }, 6000);
 
           beep();
 
@@ -128,20 +112,10 @@ export function useMessageNotifications(
           });
         },
       )
-      .subscribe((status) => {
-        if (cancelled) return;
-        if (status === "SUBSCRIBED") clearIslandActivity(connectionKey);
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          if (!navigator.onLine) offline(); else online();
-        }
-      });
+      .subscribe();
 
     return () => {
       cancelled = true;
-      window.removeEventListener("offline", offline);
-      window.removeEventListener("online", online);
-      clearIslandActivity(connectionKey);
-      clearIslandActivity("message");
       supabase.removeChannel(channel);
     };
   }, [currentUserId]);
