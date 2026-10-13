@@ -162,7 +162,7 @@ function ChatPage() {
 
   return (
     <div className="pulse-chat-shell flex h-full w-full gap-2 overflow-hidden bg-[#050505] p-2 md:gap-3 md:p-3">
-      <DynamicIsland />
+      <DynamicIsland userId={user.id} />
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
