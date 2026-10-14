@@ -138,20 +138,7 @@ function MessageBubbleBase({
             const meta = parseFileMeta(message.image_url)!;
             const href = stripFileMeta(message.image_url!);
             return (
-              <a
-                href={href}
-                download={meta.n}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mb-1 flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 hover:bg-black/40"
-              >
-                <FileText className="h-8 w-8 shrink-0 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{meta.n}</div>
-                  <div className="text-[11px] opacity-70">{formatBytes(meta.s)} · Original quality</div>
-                </div>
-                <Download className="h-4 w-4 shrink-0 opacity-80" />
-              </a>
+              <DocumentCard meta={meta} href={href} />
             );
           })()}
           {message.image_url && !parseFileMeta(message.image_url) && (
