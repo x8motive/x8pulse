@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { withFileMeta } from "@/lib/fileMeta";
 import { supabase } from "@/integrations/supabase/client";
 import { MessageBubble, type MessageData } from "./MessageBubble";
 import { MessageInput, type ReplyContext } from "./MessageInput";
