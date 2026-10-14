@@ -100,7 +100,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
           <button onClick={onEditCancel} className="hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
         </div>
       )}
-      <div className="flex items-end gap-2">
+      <div className="msg-input-row flex min-w-0 items-end gap-2">
         <div className="relative">
           <button
             type="button"

@@ -41,6 +41,23 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public String getFcmToken() { return fcmToken == null ? "" : fcmToken; }
       }, "PulseNative");
+      // WebView ignores downloads by default — hand them to Android's downloader.
+      wv.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+        try {
+          String name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType);
+          android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(android.net.Uri.parse(url));
+          req.setMimeType(mimeType);
+          req.addRequestHeader("User-Agent", userAgent);
+          req.setTitle(name);
+          req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+          req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+          android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+          if (dm != null) dm.enqueue(req);
+          android.widget.Toast.makeText(this, "Downloading " + name, android.widget.Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+          try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) {}
+        }
+      });
     } catch (Exception ignored) {}
 
     fetchToken();

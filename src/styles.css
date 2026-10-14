@@ -531,3 +531,11 @@ html { zoom: 1.25; }
 @media (prefers-reduced-motion: reduce) {
   .opening-splash__light { animation: none; left: 50%; }
 }
+
+/* Phone: keep emoji, photo, document and send buttons + text box on one row */
+@media (max-width: 767px) {
+  .msg-input-row { gap: 0.25rem; }
+  .msg-input-row > button,
+  .msg-input-row > .relative > button { width: 2.25rem; height: 2.25rem; flex-shrink: 0; }
+  .msg-input-row > textarea { min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
+}
