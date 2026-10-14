@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
-import { Smile, Send, X, Reply, ImageIcon } from "lucide-react";
+import { Smile, Send, X, Reply, ImageIcon, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ export interface ReplyContext {
 
 interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
-  onSendImage?: (file: File) => Promise<void>;
+  onSendImage?: (file: File, asDocument?: boolean) => Promise<void>;
   onTyping?: () => void;
   onStopTyping?: () => void;
   editingText?: string | null;
@@ -29,6 +29,13 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const docRef = useRef<HTMLInputElement>(null);
+  const handleDocChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!onSendImage) return;
+    for (const f of files) await onSendImage(f, true);
+  };
 
   const handlePickPhoto = () => fileRef.current?.click();
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,6 +141,16 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
               title="Send photo"
             >
               <ImageIcon className="h-5 w-5" />
+            </button>
+            <input ref={docRef} type="file" multiple className="hidden" onChange={handleDocChange} />
+            <button
+              type="button"
+              onClick={() => docRef.current?.click()}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-primary transition-colors"
+              aria-label="Send document"
+              title="Send as document (original quality)"
+            >
+              <Paperclip className="h-5 w-5" />
             </button>
           </>
         )}
