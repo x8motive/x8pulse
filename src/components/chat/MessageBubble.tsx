@@ -301,34 +301,16 @@ export const MessageBubble = memo(MessageBubbleBase, (a, b) =>
 );
 
 function DocumentCard({ meta, href }: { meta: { n: string; s: number }; href: string }) {
-  const [downloading, setDownloading] = useState(false);
-
-  const download = async () => {
-    if (downloading) return;
-    setDownloading(true);
-    try {
-      const res = await fetch(href);
-      if (!res.ok) throw new Error("fetch failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = meta.n;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    } catch {
-      window.open(href, "_blank", "noopener,noreferrer");
-    } finally {
-      setDownloading(false);
-    }
-  };
+  // Storage serves the file with "Content-Disposition: attachment" when the
+  // `download` query param is present, so a plain link saves it natively
+  // (phones, installed app, Android shell) without leaving the chat.
+  const downloadHref = `${href}${href.includes("?") ? "&" : "?"}download=${encodeURIComponent(meta.n)}`;
 
   return (
-    <button
-      type="button"
-      onClick={download}
+    <a
+      href={downloadHref}
+      download={meta.n}
+      rel="noopener"
       className="mb-1 flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left hover:bg-black/40"
     >
       <FileText className="h-8 w-8 shrink-0 text-primary" />
@@ -336,10 +318,8 @@ function DocumentCard({ meta, href }: { meta: { n: string; s: number }; href: st
         <div className="truncate text-sm font-medium">{meta.n}</div>
         <div className="text-[11px] opacity-70">{formatBytes(meta.s)} · Original quality</div>
       </div>
-      {downloading
-        ? <Loader2 className="h-4 w-4 shrink-0 animate-spin opacity-80" />
-        : <Download className="h-4 w-4 shrink-0 opacity-80" />}
-    </button>
+      <Download className="h-4 w-4 shrink-0 opacity-80" />
+    </a>
   );
 }
 
