@@ -1,10 +1,11 @@
 import { memo, useRef, useState } from "react";
 import { format } from "date-fns";
-import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2 } from "lucide-react";
+import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2, FileText, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { REACTION_EMOJIS } from "@/lib/chat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
+import { parseFileMeta, stripFileMeta, formatBytes } from "@/lib/fileMeta";
 
 export interface MessageData {
   id: string;
@@ -133,7 +134,27 @@ function MessageBubbleBase({
               <div className="truncate opacity-75">{replyPreview.preview}</div>
             </div>
           )}
-          {message.image_url && (
+          {message.image_url && parseFileMeta(message.image_url) && (() => {
+            const meta = parseFileMeta(message.image_url)!;
+            const href = stripFileMeta(message.image_url!);
+            return (
+              <a
+                href={href}
+                download={meta.n}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mb-1 flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2 hover:bg-black/40"
+              >
+                <FileText className="h-8 w-8 shrink-0 text-primary" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{meta.n}</div>
+                  <div className="text-[11px] opacity-70">{formatBytes(meta.s)} · Original quality</div>
+                </div>
+                <Download className="h-4 w-4 shrink-0 opacity-80" />
+              </a>
+            );
+          })()}
+          {message.image_url && !parseFileMeta(message.image_url) && (
             <button
               type="button"
               onClick={() => onOpenImage?.(message.image_url!)}
@@ -142,7 +163,7 @@ function MessageBubbleBase({
               <img
                 src={message.image_url}
                 alt="Photo"
-                className="max-h-80 w-auto max-w-full object-cover"
+                className="max-h-80 w-auto max-w-full object-contain"
                 loading="lazy"
               />
             </button>
