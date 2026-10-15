@@ -90,27 +90,26 @@ export const pushNewMessage = createServerFn({ method: "POST" })
       .in("user_id", recipients)
       .eq("enabled", true);
 
-    let sent = 0;
-    for (const sub of subs ?? []) {
-      // Idempotency: one delivery row per (message, endpoint).
+    const payload = {
+      title: `💬 New message from ${name}`,
+      body: preview,
+      url: `/chat?c=${msg.conversation_id}`,
+      tag: msg.conversation_id,
+    };
+    // Send to all devices in parallel so delivery isn't delayed by slow endpoints.
+    const results = await Promise.all((subs ?? []).map(async (sub) => {
       const { error: dupErr } = await supabaseAdmin
         .from("push_deliveries")
         .insert({ message_id: msg.id, endpoint: sub.endpoint });
-      if (dupErr) continue; // already delivered
-
-      const payload = {
-        title: `💬 New message from ${name}`,
-        body: preview,
-        url: `/chat?c=${msg.conversation_id}`,
-        tag: msg.conversation_id,
-      };
+      if (dupErr) return "dup";
       const result = sub.endpoint.startsWith("fcm:")
         ? await sendFcm(sub.endpoint.slice(4), payload)
         : await sendWebPush(sub, payload);
-      if (result === "ok") sent += 1;
       if (result === "gone") {
         await supabaseAdmin.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
       }
-    }
+      return result;
+    }));
+    const sent = results.filter((r) => r === "ok").length;
     return { sent };
   });

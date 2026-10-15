@@ -20,7 +20,7 @@ export async function sendWebPush(
 
   try {
     const payload = await buildPushPayload(
-      { data, options: { ttl: 60 * 60, urgency: "high" } },
+      { data, options: { ttl: 60 * 60 * 24, urgency: "high" } },
       { endpoint: sub.endpoint, expirationTime: null, keys: { auth: sub.auth, p256dh: sub.p256dh } },
       vapid,
     );
