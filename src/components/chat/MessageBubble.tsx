@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2, FileText, Download, Plus, X } from "lucide-react";
 import EmojiPicker, { EmojiStyle, Theme } from "emoji-picker-react";
 import { cn } from "@/lib/utils";
-import { getQuickReactionEmojis, MAX_QUICK_REACTIONS, REACTION_EMOJIS, saveQuickReactionEmojis } from "@/lib/chat";
+import { getQuickReactionEmojis, REACTION_EMOJIS, saveQuickReactionEmojis } from "@/lib/chat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { parseFileMeta, stripFileMeta, formatBytes } from "@/lib/fileMeta";
@@ -280,7 +280,6 @@ function MessageBubbleBase({
                   <div className="mt-2 border-t border-border/60 pt-2">
                     <div className="mb-2 flex items-center justify-between px-1">
                       <span className="text-xs font-medium text-muted-foreground">Your quick reactions</span>
-                      <span className="text-[10px] text-muted-foreground">{quickReactions.length}/{MAX_QUICK_REACTIONS}</span>
                     </div>
                     <div className="mb-2 flex max-w-[min(360px,calc(100vw-3rem))] flex-wrap gap-1">
                       {quickReactions.map((emoji) => (
@@ -295,28 +294,23 @@ function MessageBubbleBase({
                         </button>
                       ))}
                     </div>
-                    {quickReactions.length < MAX_QUICK_REACTIONS ? (
-                      <EmojiPicker
-                        theme={Theme.DARK}
-                        emojiStyle={EmojiStyle.NATIVE}
-                        onEmojiClick={({ emoji }) => {
-                          if (!quickReactions.includes(emoji)) {
-                            setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
-                          }
-                          onReact(emoji);
-                          setShowEmojiPicker(false);
-                          setReactOpen(false);
-                        }}
-                        width="min(300px, calc(100vw - 3rem))"
-                        height={320}
-                        lazyLoadEmojis
-                      />
-                    ) : (
-                      <p className="px-1 text-xs text-muted-foreground">Remove one to add another.</p>
-                    )}
+                    <EmojiPicker
+                      theme={Theme.DARK}
+                      emojiStyle={EmojiStyle.NATIVE}
+                      onEmojiClick={({ emoji }) => {
+                        if (!quickReactions.includes(emoji)) {
+                          setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
+                        }
+                        onReact(emoji);
+                        setShowEmojiPicker(false);
+                        setReactOpen(false);
+                      }}
+                      width="min(300px, calc(100vw - 3rem))"
+                      height={320}
+                      lazyLoadEmojis
+                    />
                   </div>
                 )}
-                </div>
               </PopoverContent>
             </Popover>
           ) : (
