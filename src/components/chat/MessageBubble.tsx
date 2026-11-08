@@ -49,6 +49,7 @@ function MessageBubbleBase({
 }: MessageBubbleProps) {
 
   const [reactOpen, setReactOpen] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [reactArmed, setReactArmed] = useState(false);
   const [quickReactions, setQuickReactions] = useState<string[]>([...REACTION_EMOJIS]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -249,7 +250,7 @@ function MessageBubbleBase({
                   <Smile className="h-3.5 w-3.5" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"} side="top">
+              <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-1.5" align={isMe ? "end" : "start"} side="top">
                 <div className="flex items-center gap-1">
                   {quickReactions.map((e) => (
                     <div key={e} className="group/reaction relative">
@@ -275,16 +276,17 @@ function MessageBubbleBase({
                   ))}
                   {quickReactions.length < MAX_QUICK_REACTIONS && (
                     <button
-                      onClick={() => setReactOpen(true)}
+                      onClick={() => setShowEmojiPicker((show) => !show)}
                       className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-                      aria-label="Add a quick reaction"
-                      title="Add a quick reaction"
+                      aria-label={showEmojiPicker ? "Close emoji picker" : "Add a quick reaction"}
+                      aria-expanded={showEmojiPicker}
+                      title={showEmojiPicker ? "Close emoji picker" : "Add a quick reaction"}
                     >
-                      <Plus className="h-4 w-4" />
+                      {showEmojiPicker ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                     </button>
                   )}
                 </div>
-                {reactOpen && (
+                {showEmojiPicker && (
                   <div className="mt-2 border-t border-border/60 pt-2">
                     <div className="mb-2 flex items-center justify-between px-1">
                       <span className="text-xs font-medium text-muted-foreground">Add a quick reaction</span>
@@ -298,9 +300,10 @@ function MessageBubbleBase({
                           setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
                         }
                         onReact(emoji);
+                        setShowEmojiPicker(false);
                         setReactOpen(false);
                       }}
-                      width={300}
+                      width="min(300px, calc(100vw - 2rem))"
                       height={320}
                       lazyLoadEmojis
                     />
