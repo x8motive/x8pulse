@@ -251,9 +251,9 @@ function MessageBubbleBase({
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-1.5" align={isMe ? "end" : "start"} side="top">
-                <div className="flex items-center gap-1">
+                <div className="flex max-w-[min(360px,calc(100vw-3rem))] flex-wrap items-center gap-1">
                   {quickReactions.map((e) => (
-                    <div key={e} className="group/reaction relative">
+                    <div key={e}>
                       <button
                         onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
                         className={cn(
@@ -264,49 +264,56 @@ function MessageBubbleBase({
                       >
                         {e}
                       </button>
-                      <button
-                        onClick={() => setQuickReactions(saveQuickReactionEmojis(quickReactions.filter((emoji) => emoji !== e)))}
-                        className="absolute -right-1 -top-1 hidden h-4 w-4 place-items-center rounded-full bg-muted text-muted-foreground group-hover/reaction:grid focus:grid"
-                        aria-label={`Remove ${e} from quick reactions`}
-                        title="Remove quick reaction"
-                      >
-                        <X className="h-2.5 w-2.5" />
-                      </button>
                     </div>
                   ))}
-                  {quickReactions.length < MAX_QUICK_REACTIONS && (
-                    <button
-                      onClick={() => setShowEmojiPicker((show) => !show)}
-                      className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-                      aria-label={showEmojiPicker ? "Close emoji picker" : "Add a quick reaction"}
-                      aria-expanded={showEmojiPicker}
-                      title={showEmojiPicker ? "Close emoji picker" : "Add a quick reaction"}
-                    >
-                      {showEmojiPicker ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                    </button>
-                  )}
+                  <button
+                    onClick={() => setShowEmojiPicker((show) => !show)}
+                    className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={showEmojiPicker ? "Close reaction settings" : "Customize quick reactions"}
+                    aria-expanded={showEmojiPicker}
+                    title={showEmojiPicker ? "Close reaction settings" : "Customize quick reactions"}
+                  >
+                    {showEmojiPicker ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  </button>
                 </div>
                 {showEmojiPicker && (
                   <div className="mt-2 border-t border-border/60 pt-2">
                     <div className="mb-2 flex items-center justify-between px-1">
-                      <span className="text-xs font-medium text-muted-foreground">Add a quick reaction</span>
+                      <span className="text-xs font-medium text-muted-foreground">Your quick reactions</span>
                       <span className="text-[10px] text-muted-foreground">{quickReactions.length}/{MAX_QUICK_REACTIONS}</span>
                     </div>
-                    <EmojiPicker
-                      theme={Theme.DARK}
-                      emojiStyle={EmojiStyle.NATIVE}
-                      onEmojiClick={({ emoji }) => {
-                        if (!quickReactions.includes(emoji)) {
-                          setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
-                        }
-                        onReact(emoji);
-                        setShowEmojiPicker(false);
-                        setReactOpen(false);
-                      }}
-                      width="min(300px, calc(100vw - 2rem))"
-                      height={320}
-                      lazyLoadEmojis
-                    />
+                    <div className="mb-2 flex max-w-[min(360px,calc(100vw-3rem))] flex-wrap gap-1">
+                      {quickReactions.map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => setQuickReactions(saveQuickReactionEmojis(quickReactions.filter((item) => item !== emoji)))}
+                          className="flex h-8 items-center gap-1 rounded-full border border-border/60 px-2 text-sm hover:bg-accent"
+                          aria-label={`Remove ${emoji} from quick reactions`}
+                          title="Remove quick reaction"
+                        >
+                          <span>{emoji}</span><X className="h-3 w-3 text-muted-foreground" />
+                        </button>
+                      ))}
+                    </div>
+                    {quickReactions.length < MAX_QUICK_REACTIONS ? (
+                      <EmojiPicker
+                        theme={Theme.DARK}
+                        emojiStyle={EmojiStyle.NATIVE}
+                        onEmojiClick={({ emoji }) => {
+                          if (!quickReactions.includes(emoji)) {
+                            setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
+                          }
+                          onReact(emoji);
+                          setShowEmojiPicker(false);
+                          setReactOpen(false);
+                        }}
+                        width="min(300px, calc(100vw - 3rem))"
+                        height={320}
+                        lazyLoadEmojis
+                      />
+                    ) : (
+                      <p className="px-1 text-xs text-muted-foreground">Remove one to add another.</p>
+                    )}
                   </div>
                 )}
                 </div>
