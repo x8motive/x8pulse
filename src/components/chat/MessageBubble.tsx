@@ -1,8 +1,9 @@
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
-import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2, FileText, Download } from "lucide-react";
+import { CheckCheck, MoreVertical, Reply as ReplyIcon, Pencil, Trash2, Copy, Smile, Forward, Pin, Loader2, FileText, Download, Plus, X } from "lucide-react";
+import EmojiPicker, { EmojiStyle, Theme } from "emoji-picker-react";
 import { cn } from "@/lib/utils";
-import { REACTION_EMOJIS } from "@/lib/chat";
+import { getQuickReactionEmojis, REACTION_EMOJIS, saveQuickReactionEmojis } from "@/lib/chat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { parseFileMeta, stripFileMeta, formatBytes } from "@/lib/fileMeta";
@@ -48,11 +49,24 @@ function MessageBubbleBase({
 }: MessageBubbleProps) {
 
   const [reactOpen, setReactOpen] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [reactArmed, setReactArmed] = useState(false);
+  const [quickReactions, setQuickReactions] = useState<string[]>([...REACTION_EMOJIS]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuArmed, setMenuArmed] = useState(false);
   const longPressTimer = useRef<number | null>(null);
   const longPressFired = useRef(false);
+
+  useEffect(() => {
+    const syncQuickReactions = () => setQuickReactions(getQuickReactionEmojis());
+    syncQuickReactions();
+    window.addEventListener("storage", syncQuickReactions);
+    window.addEventListener("pulse-reaction-emojis-change", syncQuickReactions);
+    return () => {
+      window.removeEventListener("storage", syncQuickReactions);
+      window.removeEventListener("pulse-reaction-emojis-change", syncQuickReactions);
+    };
+  }, []);
 
 
   const myReaction = message.reactions.find((r) => r.user_id === currentUserId)?.emoji;
@@ -236,21 +250,67 @@ function MessageBubbleBase({
                   <Smile className="h-3.5 w-3.5" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-1.5" align={isMe ? "end" : "start"} side="top">
-                <div className="flex gap-0.5">
-                  {REACTION_EMOJIS.map((e) => (
-                    <button
-                      key={e}
-                      onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
-                      className={cn(
-                        "grid h-8 w-8 place-items-center rounded-full text-lg hover:bg-accent",
-                        myReaction === e && "bg-accent",
-                      )}
-                    >
-                      {e}
-                    </button>
+              <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-1.5" align={isMe ? "end" : "start"} side="top">
+                <div className="flex max-w-[min(360px,calc(100vw-3rem))] flex-wrap items-center gap-1">
+                  {quickReactions.map((e) => (
+                    <div key={e}>
+                      <button
+                        onClick={() => { if (myReaction === e) onUnreact(); else onReact(e); setReactOpen(false); }}
+                        className={cn(
+                          "grid h-8 w-8 place-items-center rounded-full text-lg hover:bg-accent",
+                          myReaction === e && "bg-accent",
+                        )}
+                        aria-label={`React with ${e}`}
+                      >
+                        {e}
+                      </button>
+                    </div>
                   ))}
+                  <button
+                    onClick={() => setShowEmojiPicker((show) => !show)}
+                    className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={showEmojiPicker ? "Close reaction settings" : "Customize quick reactions"}
+                    aria-expanded={showEmojiPicker}
+                    title={showEmojiPicker ? "Close reaction settings" : "Customize quick reactions"}
+                  >
+                    {showEmojiPicker ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  </button>
                 </div>
+                {showEmojiPicker && (
+                  <div className="mt-2 border-t border-border/60 pt-2">
+                    <div className="mb-2 flex items-center justify-between px-1">
+                      <span className="text-xs font-medium text-muted-foreground">Your quick reactions</span>
+                    </div>
+                    <div className="mb-2 flex max-w-[min(360px,calc(100vw-3rem))] flex-wrap gap-1">
+                      {quickReactions.map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => setQuickReactions(saveQuickReactionEmojis(quickReactions.filter((item) => item !== emoji)))}
+                          className="flex h-8 items-center gap-1 rounded-full border border-border/60 px-2 text-sm hover:bg-accent"
+                          aria-label={`Remove ${emoji} from quick reactions`}
+                          title="Remove quick reaction"
+                        >
+                          <span>{emoji}</span><X className="h-3 w-3 text-muted-foreground" />
+                        </button>
+                      ))}
+                    </div>
+                    <EmojiPicker
+                      theme={Theme.DARK}
+                      emojiStyle={EmojiStyle.NATIVE}
+                      onEmojiClick={({ emoji }) => {
+                        if (!quickReactions.includes(emoji)) {
+                          setQuickReactions(saveQuickReactionEmojis([...quickReactions, emoji]));
+                        }
+                        onReact(emoji);
+                        setShowEmojiPicker(false);
+                        setReactOpen(false);
+                      }}
+                      width="min(300px, calc(100vw - 3rem))"
+                      height={320}
+                      lazyLoadEmojis
+                    />
+                  </div>
+                )}
               </PopoverContent>
             </Popover>
           ) : (
