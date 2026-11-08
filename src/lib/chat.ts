@@ -40,3 +40,31 @@ export function initials(name?: string | null) {
 }
 
 export const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥"] as const;
+export const REACTION_EMOJIS_STORAGE_KEY = "pulse-reaction-emojis-v1";
+export const MAX_QUICK_REACTIONS = 12;
+
+export function getQuickReactionEmojis(): string[] {
+  if (typeof window === "undefined") return [...REACTION_EMOJIS];
+  try {
+    const saved = window.localStorage.getItem(REACTION_EMOJIS_STORAGE_KEY);
+    if (!saved) return [...REACTION_EMOJIS];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [...REACTION_EMOJIS];
+    return parsed.filter((item): item is string => typeof item === "string" && item.length > 0).slice(0, MAX_QUICK_REACTIONS);
+  } catch {
+    return [...REACTION_EMOJIS];
+  }
+}
+
+export function saveQuickReactionEmojis(emojis: string[]): string[] {
+  const unique = [...new Set(emojis)].slice(0, MAX_QUICK_REACTIONS);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(REACTION_EMOJIS_STORAGE_KEY, JSON.stringify(unique));
+      window.dispatchEvent(new Event("pulse-reaction-emojis-change"));
+    } catch {
+      // Keep the current reaction choices usable if storage is unavailable.
+    }
+  }
+  return unique;
+}
