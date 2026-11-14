@@ -21,6 +21,8 @@ import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { profileBadgeLabel } from "@/lib/profileBadges";
 import { NewGroupDialog } from "@/components/chat/NewGroupDialog";
 import { OpeningSplash } from "@/components/chat/OpeningSplash";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { resolveMobileBack } from "@/lib/mobileBack";
 
 
 
@@ -55,7 +57,9 @@ function ChatPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [groupOpen, setGroupOpen] = useState(false);
+  const [exitPromptOpen, setExitPromptOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
+  const lastListBackAt = useRef<number | null>(null);
 
 
   usePresenceHeartbeat(user?.id);
@@ -106,6 +110,44 @@ function ChatPage() {
   const [pushDismissed, setPushDismissed] = useState(false);
   const { canInstall, install } = useInstallPrompt();
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isPhone = window.matchMedia("(max-width: 767px)").matches;
+    if (!isPhone) return;
+
+    const handleBack = () => {
+      const result = resolveMobileBack(Boolean(active), Date.now(), lastListBackAt.current);
+      lastListBackAt.current = result.lastListBackAt;
+
+      if (result.action === "return-to-chat-list") {
+        setActive(null);
+      } else if (result.action === "confirm-exit") {
+        setExitPromptOpen(true);
+      } else {
+        const nativeBridge = (window as Window & { PulseNative?: { exitApp?: () => void } }).PulseNative;
+        if (nativeBridge?.exitApp) {
+          nativeBridge.exitApp();
+        } else {
+          window.close();
+          if (window.history.length > 1) window.history.go(-1);
+        }
+      }
+    };
+
+    const handlePopState = () => {
+      handleBack();
+      window.history.pushState({ pulseBackGuard: true }, "", window.location.href);
+    };
+
+    window.history.pushState({ pulseBackGuard: true }, "", window.location.href);
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("pulse-native-back", handleBack);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("pulse-native-back", handleBack);
+    };
+  }, [active]);
+
   // Deep link from a push notification click: /chat?c=<conversationId>
   const deepLinked = useRef(false);
   useEffect(() => {
@@ -155,6 +197,17 @@ function ChatPage() {
   const signOut = async () => {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
+  };
+
+  const exitApp = () => {
+    setExitPromptOpen(false);
+    const nativeBridge = (window as Window & { PulseNative?: { exitApp?: () => void } }).PulseNative;
+    if (nativeBridge?.exitApp) {
+      nativeBridge.exitApp();
+      return;
+    }
+    window.close();
+    if (window.history.length > 1) window.history.go(-1);
   };
 
   const openPreview = (url: string | null) => { setPreviewUrl(url); setPreviewOpen(true); };
@@ -266,6 +319,23 @@ function ChatPage() {
 
       <NewGroupDialog open={groupOpen} onOpenChange={setGroupOpen} onCreated={(id, name) => void openGroup(id, name)} />
       <AvatarPreview path={previewUrl} open={previewOpen} onOpenChange={setPreviewOpen} />
+      <AlertDialog
+        open={exitPromptOpen}
+        onOpenChange={(open) => {
+          setExitPromptOpen(open);
+          if (!open) lastListBackAt.current = null;
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Do you want to exit?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction onClick={exitApp}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

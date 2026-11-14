@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 Mobile opening state uses a shared `OpeningSplash` in both the authenticated navigation wait and chat session hydration so the same animation stays visible until chat is ready.
+
+The Android shell forwards system Back presses to the web app, which owns chat/list navigation and exit confirmation so APK and phone-browser behavior stay aligned.

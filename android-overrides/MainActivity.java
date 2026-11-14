@@ -40,6 +40,11 @@ public class MainActivity extends BridgeActivity {
       wv.addJavascriptInterface(new Object() {
         @JavascriptInterface
         public String getFcmToken() { return fcmToken == null ? "" : fcmToken; }
+
+        @JavascriptInterface
+        public void exitApp() {
+          runOnUiThread(() -> finishAndRemoveTask());
+        }
       }, "PulseNative");
       // WebView ignores downloads by default — hand them to Android's downloader.
       wv.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
@@ -61,6 +66,19 @@ public class MainActivity extends BridgeActivity {
     } catch (Exception ignored) {}
 
     fetchToken();
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public void onBackPressed() {
+    try {
+      WebView webView = getBridge().getWebView();
+      if (webView != null) {
+        webView.evaluateJavascript("window.dispatchEvent(new Event('pulse-native-back'));", null);
+        return;
+      }
+    } catch (Exception ignored) {}
+    super.onBackPressed();
   }
 
   @Override
