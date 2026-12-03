@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
-import { Smile, Send, X, Reply, ImageIcon, Paperclip } from "lucide-react";
+import { Smile, Send, X, Reply, ImageIcon, Paperclip, Mic, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export interface ReplyContext {
   id: string;
@@ -13,6 +14,7 @@ export interface ReplyContext {
 interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
   onSendImage?: (file: File, asDocument?: boolean) => Promise<void>;
+  onSendVoice?: (file: File) => Promise<void>;
   onTyping?: () => void;
   onStopTyping?: () => void;
   editingText?: string | null;
@@ -22,14 +24,24 @@ interface MessageInputProps {
   onReplyCancel?: () => void;
 }
 
-export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+export function MessageInput({ onSend, onSendImage, onSendVoice, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [startingRecording, setStartingRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const emojiRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const discardRecordingRef = useRef(false);
+  const startedAtRef = useRef(0);
+  const durationTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
   const handleDocChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
@@ -82,6 +94,115 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
     setShowEmoji(false);
   };
 
+  const formatRecordingTime = (seconds: number) =>
+    `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+  const finishRecording = (discard = false) => {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state === "inactive") return;
+    discardRecordingRef.current = discard;
+    recorder.stop();
+  };
+
+  const startRecording = async () => {
+    if (startingRecording || recording) return;
+    if (!onSendVoice) {
+      toast.error("Voice messages are unavailable in this chat.");
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast.error("Voice recording isn't supported in this browser.");
+      return;
+    }
+
+    setStartingRecording(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      chunksRef.current = [];
+      discardRecordingRef.current = false;
+
+      const supportedType = [
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/webm",
+        "audio/ogg;codecs=opus",
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = supportedType
+        ? new MediaRecorder(stream, { mimeType: supportedType })
+        : new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        if (durationTimerRef.current !== null) {
+          window.clearInterval(durationTimerRef.current);
+          durationTimerRef.current = null;
+        }
+        const chunks = chunksRef.current;
+        chunksRef.current = [];
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        if (mountedRef.current) {
+          setRecording(false);
+          setRecordingSeconds(0);
+        }
+        if (discardRecordingRef.current) return;
+
+        const mimeType = recorder.mimeType || chunks[0]?.type || "audio/webm";
+        const blob = new Blob(chunks, { type: mimeType });
+        if (!blob.size) {
+          toast.error("No audio was recorded. Try again.");
+          return;
+        }
+        const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : "webm";
+        const file = new File([blob], `voice-message-${Date.now()}.${extension}`, { type: mimeType });
+        void onSendVoice(file).catch(() => toast.error("Voice message failed to send."));
+      };
+      recorder.onerror = () => {
+        toast.error("Voice recording failed. Try again.");
+        finishRecording(true);
+      };
+      recorder.start(250);
+      startedAtRef.current = Date.now();
+      setRecordingSeconds(0);
+      setRecording(true);
+      onStopTyping?.();
+      durationTimerRef.current = window.setInterval(() => {
+        setRecordingSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
+      }, 1000);
+    } catch (error) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError");
+      toast.error(denied ? "Allow microphone access to record a voice message." : "Couldn't start voice recording.");
+    } finally {
+      if (mountedRef.current) setStartingRecording(false);
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      discardRecordingRef.current = true;
+      if (durationTimerRef.current !== null) window.clearInterval(durationTimerRef.current);
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== "inactive") {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        recorder.stop();
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
   return (
     <div className="relative z-10 bg-black/70 px-2 py-2 sm:px-4 sm:py-3">
       {replyTo && (
@@ -105,6 +226,7 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
           <button
             type="button"
             onClick={() => setShowEmoji((s) => !s)}
+            disabled={recording}
             className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground"
             aria-label="Emoji"
           >
@@ -136,16 +258,18 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
             <button
               type="button"
               onClick={handlePickPhoto}
+              disabled={recording}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-primary transition-colors"
               aria-label="Send photo"
               title="Send photo"
             >
               <ImageIcon className="h-5 w-5" />
             </button>
-            <input ref={docRef} type="file" multiple className="hidden" onChange={handleDocChange} />
+            <input ref={docRef} type="file" multiple className="hidden" disabled={recording} onChange={handleDocChange} />
             <button
               type="button"
               onClick={() => docRef.current?.click()}
+              disabled={recording}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-primary transition-colors"
               aria-label="Send document"
               title="Send as document (original quality)"
@@ -155,29 +279,47 @@ export function MessageInput({ onSend, onSendImage, onTyping, onStopTyping, edit
           </>
         )}
 
-        <textarea
+        {recording ? (
+          <div className="cyber-input flex h-10 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-2xl px-4 text-sm text-muted-foreground" role="status" aria-live="polite">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary" />
+            <span className="truncate">Recording voice message · {formatRecordingTime(recordingSeconds)}</span>
+          </div>
+        ) : (
+          <textarea
+            ref={taRef}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (e.target.value.trim()) onTyping?.(); else onStopTyping?.();
+            }}
+            onBlur={() => onStopTyping?.()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+            }}
+            rows={1}
+            placeholder="Type a message…"
+            className={cn(
+              "cyber-input max-h-[180px] flex-1 resize-none rounded-2xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
+              "outline-none",
+              "scrollbar-thin",
+            )}
+          />
+        )}
 
-          ref={taRef}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            if (e.target.value.trim()) onTyping?.(); else onStopTyping?.();
+        <Button
+          onClick={() => {
+            if (recording) finishRecording();
+            else if (text.trim() || (editingText !== null && editingText !== undefined)) void submit();
+            else void startRecording();
           }}
-          onBlur={() => onStopTyping?.()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
-          }}
-          rows={1}
-          placeholder="Type a message…"
-          className={cn(
-            "cyber-input max-h-[180px] flex-1 resize-none rounded-2xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
-            "outline-none",
-            "scrollbar-thin",
-          )}
-        />
-
-        <Button onClick={submit} size="icon" className="neon-send h-10 w-10 shrink-0 rounded-full" aria-label="Send">
-          <Send className="h-4 w-4" />
+          disabled={startingRecording}
+          size="icon"
+          className="neon-send h-10 w-10 shrink-0 rounded-full"
+          aria-label={recording ? "Stop and send voice message" : text.trim() || (editingText !== null && editingText !== undefined) ? "Send" : "Record voice message"}
+          aria-pressed={recording}
+          title={recording ? "Stop and send voice message" : text.trim() || (editingText !== null && editingText !== undefined) ? "Send" : "Record voice message"}
+        >
+          {recording ? <Square className="h-4 w-4" /> : text.trim() || (editingText !== null && editingText !== undefined) ? <Send className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         </Button>
       </div>
     </div>
