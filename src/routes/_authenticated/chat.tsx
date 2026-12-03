@@ -332,7 +332,7 @@ function ChatPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>No</AlertDialogCancel>
-            <AlertDialogAction onClick={exitApp}>OK</AlertDialogAction>
+            <AlertDialogAction onClick={exitApp}>Yes</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
