@@ -148,12 +148,13 @@ function MessageBubbleBase({
               <div className="truncate opacity-75">{replyPreview.preview}</div>
             </div>
           )}
-          {message.image_url && parseFileMeta(message.image_url) && (() => {
-            const meta = parseFileMeta(message.image_url)!;
-            const href = stripFileMeta(message.image_url!);
-            return (
-              <DocumentCard meta={meta} href={href} />
-            );
+          {message.image_url && (() => {
+            const meta = parseFileMeta(message.image_url);
+            if (!meta) return null;
+            const href = stripFileMeta(message.image_url);
+            return meta.t.startsWith("audio/")
+              ? <VoiceMessage meta={meta} href={href} />
+              : <DocumentCard meta={meta} href={href} />;
           })()}
           {message.image_url && !parseFileMeta(message.image_url) && (
             <button
@@ -380,6 +381,23 @@ function DocumentCard({ meta, href }: { meta: { n: string; s: number }; href: st
       </div>
       <Download className="h-4 w-4 shrink-0 opacity-80" />
     </a>
+  );
+}
+
+function VoiceMessage({ meta, href }: { meta: { n: string; t: string; s: number }; href: string }) {
+  return (
+    <div className="mb-1 flex min-w-0 flex-col gap-1">
+      <span className="text-[11px] font-medium opacity-80">Voice message · {formatBytes(meta.s)}</span>
+      <audio
+        controls
+        preload="metadata"
+        src={href}
+        aria-label="Voice message"
+        className="block w-64 max-w-full"
+        onPointerDown={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
+      />
+    </div>
   );
 }
 

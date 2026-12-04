@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { withFileMeta } from "@/lib/fileMeta";
+import { parseFileMeta, withFileMeta } from "@/lib/fileMeta";
 import { supabase } from "@/integrations/supabase/client";
 import { MessageBubble, type MessageData } from "./MessageBubble";
 import { MessageInput, type ReplyContext } from "./MessageInput";
@@ -49,6 +49,12 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
 
   const presence = usePresenceMap(useMemo(() => [other.id], [other.id]));
   const status = presenceStatus(presence[other.id]);
+  const messagePreview = (message: Pick<MessageData, "image_url" | "content">) =>
+    message.image_url
+      ? parseFileMeta(message.image_url)?.t.startsWith("audio/")
+        ? "🎙 Voice message"
+        : "📷 Photo"
+      : (message.content ?? "");
 
 
 
@@ -316,6 +322,8 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
     setReply(null);
   };
 
+  const sendVoice = async (file: File) => sendImage(file, true);
+
 
   const saveEdit = async (text: string) => {
     if (!editing) return;
@@ -418,11 +426,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
                 const replyPreview = replyMsg
                   ? {
                       senderName: replyMsg.sender_id === currentUserId ? "You" : nameOf(replyMsg.sender_id),
-                      preview: replyMsg.deleted_for_everyone
-                        ? "Deleted message"
-                        : replyMsg.image_url
-                          ? "📷 Photo"
-                          : (replyMsg.content ?? ""),
+                      preview: replyMsg.deleted_for_everyone ? "Deleted message" : messagePreview(replyMsg),
                     }
                   : null;
                 return (
@@ -443,7 +447,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
                     onReply={() => setReply({
                       id: m.id,
                       senderName: isMe ? "Yourself" : nameOf(m.sender_id),
-                      preview: m.image_url ? "📷 Photo" : (m.content ?? ""),
+                      preview: messagePreview(m),
                     })}
                     onEdit={() => setEditing({ id: m.id, text: m.content ?? "" })}
                     onDelete={() => deleteMessage(m.id)}
@@ -465,6 +469,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
       <MessageInput
         onSend={send}
         onSendImage={sendImage}
+        onSendVoice={sendVoice}
         onTyping={emitTyping}
         onStopTyping={emitStopTyping}
         replyTo={reply}
