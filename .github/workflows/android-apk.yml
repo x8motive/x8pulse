@@ -54,8 +54,17 @@ jobs:
           else
             echo "::warning::GOOGLE_SERVICES_JSON secret missing - push will not work"
           fi
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          grep -q POST_NOTIFICATIONS $MANIFEST || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>#' $MANIFEST
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          for permission in ("POST_NOTIFICATIONS", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"):
+              declaration = f'    <uses-permission android:name="android.permission.{permission}" />'
+              if declaration not in content:
+                  content = content.replace("</manifest>", f"{declaration}\n</manifest>")
+          manifest.write_text(content)
+          PY
 
       - name: Install native MainActivity (permission prompt + push token)
         run: |
