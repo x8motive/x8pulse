@@ -4,7 +4,7 @@ import { Loader2, Search } from "lucide-react";
 import { searchGifs, type GifResult } from "@/lib/gif.functions";
 
 interface GifPickerProps {
-  onPick: (gif: GifResult) => void;
+  onPick: (gif: GifResult) => void | Promise<void>;
 }
 
 export function GifPicker({ onPick }: GifPickerProps) {
@@ -70,7 +70,7 @@ export function GifPicker({ onPick }: GifPickerProps) {
           </div>
         )}
       </div>
-      <div className="px-2 pb-1.5 text-right text-[10px] text-muted-foreground">Powered by GIPHY</div>
+      <div className="px-2 pb-1.5 text-right text-[10px] text-muted-foreground">Powered by KLIPY</div>
     </div>
   );
 }

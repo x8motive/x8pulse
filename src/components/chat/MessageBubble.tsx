@@ -152,6 +152,23 @@ function MessageBubbleBase({
             const meta = parseFileMeta(message.image_url);
             if (!meta) return null;
             const href = stripFileMeta(message.image_url);
+            if (meta.kind === "gif") {
+              return (
+                <button
+                  type="button"
+                  onClick={() => onOpenImage?.(href)}
+                  className="mb-1 block max-w-full overflow-hidden rounded-xl border border-white/10"
+                  aria-label={`View GIF: ${meta.n}`}
+                >
+                  <img
+                    src={href}
+                    alt={meta.n || "GIF"}
+                    className="max-h-80 w-auto max-w-full object-contain"
+                    loading="lazy"
+                  />
+                </button>
+              );
+            }
             return meta.t.startsWith("audio/")
               ? <VoiceMessage meta={meta} href={href} />
               : <DocumentCard meta={meta} href={href} />;
@@ -170,7 +187,7 @@ function MessageBubbleBase({
               />
             </button>
           )}
-          {message.content && (
+          {message.content && parseFileMeta(message.image_url)?.kind !== "gif" && (
             <div className="whitespace-pre-wrap break-words text-sm">{renderWithLinks(message.content, isMe)}</div>
           )}
 

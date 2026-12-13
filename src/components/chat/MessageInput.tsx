@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
-import { Smile, Send, X, Reply, ImageIcon, Paperclip, Mic, Square } from "lucide-react";
+import { Smile, Send, X, Reply, ImageIcon, Paperclip, Mic, Square, Film } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { GifPicker } from "./GifPicker";
+import type { GifResult } from "@/lib/gif.functions";
 
 export interface ReplyContext {
   id: string;
@@ -15,6 +17,7 @@ interface MessageInputProps {
   onSend: (text: string, replyTo: string | null) => Promise<void>;
   onSendImage?: (file: File, asDocument?: boolean) => Promise<void>;
   onSendVoice?: (file: File) => Promise<void>;
+  onSendGif?: (gif: GifResult) => Promise<void>;
   onTyping?: () => void;
   onStopTyping?: () => void;
   editingText?: string | null;
@@ -24,10 +27,11 @@ interface MessageInputProps {
   onReplyCancel?: () => void;
 }
 
-export function MessageInput({ onSend, onSendImage, onSendVoice, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
+export function MessageInput({ onSend, onSendImage, onSendVoice, onSendGif, onTyping, onStopTyping, editingText, onEditCancel, onEditSave, replyTo, onReplyCancel }: MessageInputProps) {
 
   const [text, setText] = useState("");
   const [showEmoji, setShowEmoji] = useState(false);
+  const [pickerMode, setPickerMode] = useState<"emoji" | "gif">("emoji");
   const [recording, setRecording] = useState(false);
   const [startingRecording, setStartingRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -233,15 +237,50 @@ export function MessageInput({ onSend, onSendImage, onSendVoice, onTyping, onSto
             <Smile className="h-5 w-5" />
           </button>
           {showEmoji && (
-            <div ref={emojiRef} className="absolute bottom-12 left-0 z-40">
-              <EmojiPicker
-                theme={Theme.DARK}
-                emojiStyle={EmojiStyle.NATIVE}
-                onEmojiClick={(d) => setText((t) => t + d.emoji)}
-                width={320}
-                height={380}
-                lazyLoadEmojis
-              />
+            <div ref={emojiRef} className="absolute bottom-12 left-0 z-40 w-[min(20rem,calc(100vw-1rem))] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
+              <div className="flex gap-1 border-b border-border p-1" role="tablist" aria-label="Message picker">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={pickerMode === "emoji" ? "secondary" : "ghost"}
+                  className="h-7 flex-1"
+                  role="tab"
+                  aria-selected={pickerMode === "emoji"}
+                  onClick={() => setPickerMode("emoji")}
+                >
+                  <Smile className="h-3.5 w-3.5" /> Emoji
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={pickerMode === "gif" ? "secondary" : "ghost"}
+                  className="h-7 flex-1"
+                  role="tab"
+                  aria-selected={pickerMode === "gif"}
+                  onClick={() => setPickerMode("gif")}
+                >
+                  <Film className="h-3.5 w-3.5" /> GIF
+                </Button>
+              </div>
+              {pickerMode === "emoji" ? (
+                <EmojiPicker
+                  theme={Theme.DARK}
+                  emojiStyle={EmojiStyle.NATIVE}
+                  onEmojiClick={(d) => setText((t) => t + d.emoji)}
+                  width="min(320px, calc(100vw - 1rem))"
+                  height={340}
+                  lazyLoadEmojis
+                />
+              ) : (
+                <div className="h-[340px] min-h-0">
+                  <GifPicker
+                    onPick={(gif) => {
+                      setShowEmoji(false);
+                      return onSendGif?.(gif);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

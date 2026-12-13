@@ -1,4 +1,4 @@
-export interface FileMeta { n: string; t: string; s: number }
+export interface FileMeta { n: string; t: string; s: number; kind?: "gif" }
 
 const KEY = "#pulse-file=";
 

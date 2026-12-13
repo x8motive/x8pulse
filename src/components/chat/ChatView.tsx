@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { format, isToday, isYesterday } from "date-fns";
 import { markConversationRead } from "@/lib/chat.functions";
 import { pushNewMessage } from "@/lib/push.functions";
+import { registerGifShare, type GifResult } from "@/lib/gif.functions";
+import { useServerFn } from "@tanstack/react-start";
 
 import { usePresenceMap, presenceStatus } from "@/hooks/usePresence";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [otherTyping, setOtherTyping] = useState<string | false>(false);
+  const trackGifShare = useServerFn(registerGifShare);
   const nameOf = (uid: string) => group?.members[uid] ?? other.displayName;
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -51,9 +54,11 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
   const status = presenceStatus(presence[other.id]);
   const messagePreview = (message: Pick<MessageData, "image_url" | "content">) =>
     message.image_url
-      ? parseFileMeta(message.image_url)?.t.startsWith("audio/")
-        ? "🎙 Voice message"
-        : "📷 Photo"
+      ? parseFileMeta(message.image_url)?.kind === "gif"
+        ? "🎞 GIF"
+        : parseFileMeta(message.image_url)?.t.startsWith("audio/")
+          ? "🎙 Voice message"
+          : "📷 Photo"
       : (message.content ?? "");
 
 
@@ -324,6 +329,48 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
 
   const sendVoice = async (file: File) => sendImage(file, true);
 
+  const sendGif = async (gif: GifResult) => {
+    const imageUrl = withFileMeta(gif.url, {
+      n: gif.title || "GIF",
+      t: "image/gif",
+      s: 0,
+      kind: "gif",
+    });
+    const replyTo = reply?.id ?? null;
+    const tempId = `tmp-gif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setMessages((prev) => [...prev, {
+      id: tempId,
+      content: "🎞 GIF",
+      image_url: imageUrl,
+      sender_id: currentUserId,
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      deleted_for_everyone: false,
+      reply_to: replyTo,
+      reactions: [],
+      pending: true,
+    }]);
+    setReply(null);
+    emitStopTyping();
+
+    const { data: inserted, error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: currentUserId,
+      content: "🎞 GIF",
+      image_url: imageUrl,
+      reply_to: replyTo,
+    }).select("id").single();
+    if (error) {
+      toast.error("GIF failed to send: " + error.message);
+      setMessages((prev) => prev.filter((message) => message.id !== tempId));
+      return;
+    }
+    if (inserted?.id) {
+      void pushNewMessage({ data: { messageId: inserted.id } }).catch(() => {});
+      if (gif.slug) void trackGifShare({ data: { slug: gif.slug } }).catch(() => {});
+    }
+  };
+
 
   const saveEdit = async (text: string) => {
     if (!editing) return;
@@ -470,6 +517,7 @@ export function ChatView({ conversationId, currentUserId, other, group, onBack, 
         onSend={send}
         onSendImage={sendImage}
         onSendVoice={sendVoice}
+        onSendGif={sendGif}
         onTyping={emitTyping}
         onStopTyping={emitStopTyping}
         replyTo={reply}
